@@ -5,6 +5,8 @@ const TXT={vepr:['Хр-р-р…','Общий множитель двигают �
  zames:['Один в поле не волк.','Команды через одного по списку. Перед каждой комнатой тайно решаешь: уйти со своим множителем или идти дальше. Сирена ловит всех, кто внутри. Побеждает команда с большей суммой унесённого, победителям по 1,9 ставки.'],
  duel:['Очная ставка. Чья улика тяжелее?','Оба открывают одну и ту же папку. Чей приз дороже, тот забирает оба. Ничья: каждый при своём. Дом берёт только свои 4% с папок.'],
  nychka:['Спрячу так, что сама не найду.','Один прячет звёзды, остальные платят за обыск. Прячущему идёт 98% каждого взноса. Нашёл: забираешь всю сумму. Восемь обысков мимо: сумма и взносы остаются прячущему. Прячут по очереди.']};
+/* игры со скамейки дописывают сюда свои экраны, не трогая этот файл */
+const XVW={},XVR={},XFX={},XLB={},XA={},XSAY={};
 const BTN={vepr:'Сесть за стол',vzlom:'Ломать сейф',zames:'В замес',duel:'Открыть папки',nychka:'Начать раунд'};
 const STK={vzlom:'потолок 12 ★ на шайку из четырёх',zames:'банк между игроками, дому 5% банка',nychka:'прячущий в среднем в плюсе на 1,85%'};
 SCR.table=arg=>{
@@ -72,17 +74,18 @@ SCR.table=arg=>{
  function lobbyB(sn,E,me,host){const need=gNeed(),el=sn.P.filter(p=>p.b||p.on&&p.ok).length,hs=sn.P.filter(p=>!p.b&&p.on&&p.ok),hn=sn.game=='nychka'&&hs.length?hs[(sn.g?sn.g.id:0)%hs.length]:null,
    bad=el<E.min?'нужно игроков: '+E.min:el>E.max?'за столом тесно: максимум '+E.max:E.even&&el%2?'нужно чётное число игроков':S.bal<need&&!(hn&&hn.i!=S.pid)?'не хватает звёзд':'';
   let h=`<div class='card seats mt'>${sn.P.map((p,k)=>`<div class='pl${p.i==S.pid?' me':''}${p.on?'':' off'}'><i class='av${p.b?' bot':''}'>${esc(p.n)[0]||'?'}</i><div class='grow'>${esc(p.n)}${p.i==S.pid?' (ты)':''}<small>${p.b?'бот':p.i==sn.hp?'хозяин стола':p.on?(p.ok?'за столом':'не хватает звёзд'):'не в сети'}${sn.game=='zames'?' · команда '+(k%2?'Б':'А'):''}${hn&&hn.i==p.i?' · прячет в этом раунде':''}</small></div>${E.own?`<b class='pr'>${st(p.s||25)}</b>`:''}${sn.live&&!p.b?`<i class='dot${p.on?' on':''}'></i>`:''}</div>`).join('')}</div>`;
-  if(E.own)h+=lab('Твоя ставка','чем крупнее стол, тем ниже потолок раунда')+seg('tst',E.stakes,me.s||25)+lab('Автовыход','уйдёшь сам, если дорастёт')+seg('tau',[0,1.5,2,3,5],me.au||0,o=>o?'×'+f(o):'нет');
+  if(E.own)h+=lab('Твоя ставка','чем крупнее стол, тем ниже потолок раунда')+seg('tst',E.stakes,me.s||25)+(E.noau?'':lab('Автовыход','уйдёшь сам, если дорастёт')+seg('tau',[0,1.5,2,3,5],me.au||0,o=>o?'×'+f(o):'нет'));
   else if(sn.game=='duel'){const F=FD[sn.opt.j];h+=`<div class='cell mt'><span>Папка «${F[0]}» · с каждого</span><b>${st(F[1])}</b></div>`}
   else if(host)h+=lab(sn.game=='nychka'?'Сколько прячем':'Ставка с каждого',STK[sn.game])+seg('tst',E.stakes,sn.opt.s);
   else h+=`<div class='cell mt'><span>${sn.game=='nychka'?'В нычке':'Ставка с каждого'} · выбирает хозяин</span><b>${st(sn.opt.s)}</b></div>`;
+  if(XLB[sn.game])h+=XLB[sn.game](sn,me,host);
   if(host)h+=`<div class='row mt botc'><span class='mut grow'>Боты добирают стол. Гость по ссылке садится на место бота.</span><button class='chip' data-a='tbot' data-v='-1'>− бот</button><button class='chip' data-a='tbot' data-v='1'>+ бот</button></div>`;
-  h+=host?`<button class='btn' data-a='tgo' ${bad?'disabled':''}>${BTN[sn.game]} · ${st(need)}<small>${bad||(sn.g?'новый раунд за тем же столом':'ставка спишется в момент старта')}</small></button>`
+  h+=host?`<button class='btn' data-a='tgo' ${bad?'disabled':''}>${BTN[sn.game]} · ${st(E.need?sn.opt.s:need)}<small>${bad||(E.need?'на счёте нужно '+st(need)+': это предел удвоений':sn.g?'новый раунд за тем же столом':'ставка спишется в момент старта')}</small></button>`
    :`<div class='wind'>${S.bal<need?'Не хватает звёзд на ставку: пополни демо-баланс во вкладке «Я»':'Ждём, когда хозяин начнёт раунд. Ставка спишется в момент старта.'}</div>`;
   if(host&&!sn.live)h+=`<button class='btn gh' data-a='tlive'>Позвать друзей по ссылке<small>стол станет живым: друг откроет ссылку и сядет вместо бота</small></button>`;
   if(sn.live)h+=`<div class='card lnk mt'><div class='row sp'><b class='hd t2'><i class='dot on'></i> Стол открыт</b><span class='chip or'>код ${R.bi}${R.id}</span></div>${host&&R.up?`<div class='url'>${esc(rlink())}</div><div class='g2'><button class='btn dk' data-a='tcopy'>Скопировать</button><button class='btn dk' data-a='tshare'>Поделиться</button></div>`:''}<div class='mut mt'>Стол живёт в браузере хозяина: пока его вкладка открыта, игра идёт. Демо-звёзды у каждого свои, на своём устройстве.</div></div>`;
   return h+(host?(sn.live?`<button class='btn dk' data-a='tclose'>Закрыть стол</button>`:''):`<button class='btn dk' data-a='tleave'>Выйти из-за стола</button>`)}
- function tfx(pv,sn){const g=sn.g,o=pv&&pv.g;if(!g)return;const me=g.pl.findIndex(p=>p.i==S.pid),mp=g.pl[me];
+ function tfx(pv,sn){const g=sn.g,o=pv&&pv.g;if(!g)return;if(XFX[sn.game])return XFX[sn.game](pv,sn);const me=g.pl.findIndex(p=>p.i==S.pid),mp=g.pl[me];
   if(!o||o.id!=g.id){if(pv){snd('stamp');if(sn.game=='vzlom')m3set('vz',{a:0,ta:0,open:0,to:0})}return}
   if(sn.game=='vepr'){if(g.M>o.M){snd('up');kick($('#vm'),'popn')}if(g.act&&g.act.w&&!(o.act&&o.act.w))snd('tick')}
   if(sn.game=='vzlom'&&g.hist.length>o.hist.length){m3set('vz',{ta:m3p('vz').ta+2.4});snd('flip')}
@@ -102,7 +105,7 @@ SCR.table=arg=>{
    fairSet(g&&g.hash,g&&g.seed);
    if(E.still&&run&&pv&&pv.g&&pv.g.id==g.id&&!pv.g.over&&$('#app .reel'))return fairUp();
    let h=hdr(E.name,sn.live?`Живой стол · код ${R.bi}${R.id} · людей за столом: ${sn.P.filter(p=>!p.b&&p.on).length}`:'Стол с ботами на этом устройстве')+(R.st?`<div class='wind warn'>${esc(R.st)}</div>`:'');
-   h+=run?VW[sn.game](sn,g):(g?VR[sn.game](sn,g):say(E.fc,TXT[sn.game][0],TXT[sn.game][1]))+lobbyB(sn,E,me,R.host);
+   h+=run?(VW[sn.game]||XVW[sn.game])(sn,g):(g?(VR[sn.game]||XVR[sn.game])(sn,g):XSAY[sn.game]?XSAY[sn.game]():say(E.fc,TXT[sn.game][0],TXT[sn.game][1]))+lobbyB(sn,E,me,R.host);
    view(h+fairEl());if(run&&sn.game=='duel'){const q=g.dl-hnow()<1500;spin('r0',q);spin('r1',q)}tfx(pv,sn);
   }catch(e){view(hdr('Стол','')+`<div class='card c mt'><b>Снимок стола не читается</b><div class='mut mt'>Хозяин прислал что-то странное. Можно выйти и зайти снова.</div></div><button class='btn dk' data-a='${R.host?'tclose':'tleave'}'>Выйти</button>`)}
  }
@@ -125,6 +128,7 @@ SCR.table=arg=>{
  A.ncell=v=>{sel=+v;draw()};
  A.nsr=()=>{const g=R.snap&&R.snap.g;if(sel<0||!g||g.over)return;if(S.bal<nyPrice(g.H,9-g.o.length))return toast('Не хватает звёзд на обыск','bad');send({t:'s',c:sel});sel=-1};
  A.ntk=()=>send({t:'tk'});
+ Object.assign(A,XA);
  A.exit=()=>{if(RM!=R)return;R.on=null;if(R.host&&!R.live&&closeTable())toast('Ты встал из-за стола: раунд доигран, расчёт уже на балансе')};
  R.on=draw;
  every(()=>{const g=R.snap&&R.snap.g;if(!g||g.over)return;const e=$('#tm');if(e){const s=Math.max(0,Math.ceil((g.dl-hnow())/1000));e.textContent='0:'+(s<10?'0':'')+s}
