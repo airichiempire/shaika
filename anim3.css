@@ -10,7 +10,7 @@ canvas.cx3{display:block;flex:none;pointer-events:none}
 .die{display:inline-grid;grid-template:repeat(3,1fr)/repeat(3,1fr);width:var(--s);height:var(--s);padding:calc(var(--s)*.15);border-radius:calc(var(--s)*.2);background:var(--cream);box-shadow:inset 0 calc(var(--s)*-.07) 0 rgba(0,0,0,.2),0 0 0 3px var(--ink);flex:none;vertical-align:middle}
 .die i{border-radius:50%;margin:12%}
 .die i.on{background:var(--ink)}
-.die.q{place-items:center;padding:0;background:var(--c2);color:var(--or);font:700 calc(var(--s)*.55)/1 var(--hd);box-shadow:inset 0 0 0 2px var(--or),0 0 0 3px var(--ink);animation:pulse 1.4s ease-in-out infinite}
+.die.q{display:inline-flex;align-items:center;justify-content:center;padding:0;background:var(--c2);color:var(--or);font:700 calc(var(--s)*.55)/1 var(--hd);box-shadow:inset 0 0 0 2px var(--or),0 0 0 3px var(--ink);animation:pulse 1.4s ease-in-out infinite}
 .die.roll{animation:droll .75s cubic-bezier(.2,.8,.2,1) backwards}
 .die.r2{animation-delay:.25s}
 @keyframes droll{from{transform:rotate(-200deg) scale(.3);opacity:0}70%{transform:rotate(12deg) scale(1.12)}}
@@ -39,5 +39,5 @@ canvas.cx3{display:block;flex:none;pointer-events:none}
 .exr.cur{animation:pulse 1s infinite}
 /* Вепрь: добыча больше не наезжает на таблички игроков */
 .den{margin-bottom:16px}
-.grab{left:6%;bottom:34px}
+.den .grab{left:6%;bottom:2px;width:74px;height:74px;margin:0;background:none;border-radius:0}
 @media (prefers-reduced-motion:reduce){.die.roll,.die.q,.hid.hit,.exr.cur{animation:none}}
