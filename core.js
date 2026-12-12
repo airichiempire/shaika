@@ -1,17 +1,50 @@
 'use strict';
 const $=(s,r)=>(r||document).querySelector(s);
 const QS=new URLSearchParams(location.search);
-const W=2404,KEY='shaika-demo-1'+(QS.get('p')||'');
-const DEF=()=>({bal:1000,inv:[],bags:[],album:[],free:'',n:0,bet:0,won:0,id:1,name:'',mute:0,pid:'',led:{r:'',a:[]},live:null,ny:null});
-let S=DEF();
-try{Object.assign(S,JSON.parse(localStorage.getItem(KEY)||'{}'))}catch(e){}
-const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}};
+const W=2404,MAXB=1e6,KEY='shaika-demo-1'+(QS.get('p')||'');
 const r2=x=>Math.round(x*100)/100;
-const f=(x,d)=>{x=r2(x);if(d==null)d=Number.isInteger(x)?0:2;return x.toLocaleString('ru-RU',{minimumFractionDigits:d,maximumFractionDigits:d})};
+const NF={};
+const f=(x,d)=>{x=r2(x)+0;if(d==null)d=Number.isInteger(x)?0:2;return(NF[d]||(NF[d]=new Intl.NumberFormat('ru-RU',{minimumFractionDigits:d,maximumFractionDigits:d}))).format(x)};
 const st=x=>f(x)+' ★',mx=m=>'×'+f(m,m>=100?0:2),pc=(p,d)=>f(p*100,d==null?1:d)+'%';
-const today=()=>new Date().toISOString().slice(0,10);
+const p2=n=>String(n).padStart(2,'0');
+const today=()=>{const d=new Date();return d.getFullYear()+'-'+p2(d.getMonth()+1)+'-'+p2(d.getDate())};
+const hm=t=>{const d=new Date(t),n=new Date();return(d.toDateString()==n.toDateString()?'':d.getDate()+'.'+p2(d.getMonth()+1)+' ')+p2(d.getHours())+':'+p2(d.getMinutes())};
 const ESC=new RegExp('[<>&'+String.fromCharCode(34,39,96)+']','g');
 const esc=s=>String(s==null?'':s).replace(ESC,c=>c=='<'?'‹':c=='>'?'›':c=='&'?'+':'’').slice(0,140);
+let A={},TM=[],CUR='lobby',RM=null,ASLEEP=0;
+const ERRS=[];
+const oops=e=>{ERRS.push(String(e&&e.stack||e).slice(0,300));if(ERRS.length>20)ERRS.shift()};
+
+/* состояние. Всё, что лежит в хранилище, проходит через norm(): любой мусор превращается в рабочее состояние, а не в сломанный экран */
+const DEF=()=>({bal:1000,inv:[],bags:[],album:[],free:'',n:0,bet:0,won:0,id:1,name:'',mute:0,pid:'',live:null,ny:null,lg:{},shh:0,shs:0,shd:'',jr:[],fr:[],gs:{},lim:{d:0,r:30,p:0,nd:-1,nt:0},ld:'',lb:0,ob:0});
+const num=(v,d,lo,hi)=>{v=typeof v=='number'||typeof v=='string'&&v.trim()?+v:NaN;return Number.isFinite(v)?Math.min(hi,Math.max(lo,v)):d};
+const int=(v,d,lo,hi)=>Math.floor(num(v,d,lo,hi));
+const str=(v,n)=>typeof v=='string'?esc(v).slice(0,n):'';
+const H32=/^[0-9a-f]{32}$/,H64=/^[0-9a-f]{64}$/;
+function norm(o){const s=DEF();if(!o||typeof o!='object'||Array.isArray(o))return s;
+ const AR=v=>Array.isArray(v)?v:[],OB=v=>v&&typeof v=='object'&&!Array.isArray(v)?v:null;
+ s.bal=r2(num(o.bal,1000,0,MAXB));s.bet=r2(num(o.bet,0,0,1e12));s.won=r2(num(o.won,0,0,1e12));s.n=int(o.n,0,0,1e9);
+ s.name=str(o.name,14).trim();s.mute=o.mute?1:0;s.free=str(o.free,10);s.pid=/^[0-9a-f]{10}$/.test(o.pid)?o.pid:'';
+ const inv=AR(o.inv).map(OB).filter(i=>i&&num(i.v,0,0,1e7)>0&&['k','m','p'].includes(i.k)).slice(0,300);
+ const bags=AR(o.bags).map(OB).filter(b=>b&&num(b.s,0,0,1e6)>0&&num(b.T,0,0,1e11)>=1000&&num(b.bust,0,0,1e12)>=1&&num(b.cap,0,0,1e6)>=1&&Number.isFinite(+b.t0)).slice(0,3);
+ let top=int(o.id,1,1,1e9);inv.concat(bags).forEach(x=>{const v=int(x.id,0,0,1e9);if(v>=top)top=v+1});
+ const ids=new Set(),nid=v=>{v=int(v,0,0,1e9);if(v<1||ids.has(v))v=top++;ids.add(v);return v};
+ s.inv=inv.map(i=>({id:nid(i.id),v:r2(num(i.v,0,0,1e7)),k:i.k,fr:str(i.fr,40),st:i.st?1:0,shop:i.shop?1:0}));
+ s.bags=bags.map(b=>({id:nid(b.id),s:r2(num(b.s,0,0,1e6)),q:int(b.q,0,0,2),T:num(b.T,1e4,1000,1e11),t0:Math.min(+b.t0,Date.now()),bust:num(b.bust,1,1,1e12),auto:num(b.auto,0,0,1e6),cap:num(b.cap,1,1,1e6),d:int(b.d,0,0,60)}));
+ s.id=top;
+ s.album=Array.from(new Set(AR(o.album).filter(p=>Number.isInteger(p)&&p>=0&&p<24)));
+ const l=OB(o.live);if(l&&typeof l.g=='string'&&num(l.x,-1,0,1e6)>=0)s.live={g:str(l.g,30),x:r2(num(l.x,0,0,1e6))};
+ const y=OB(o.ny);if(y){const oo=AR(y.o),pos=int(y.pos,-1,-1,8),H=num(y.H,0,0,1e6);
+  if(H>0&&pos>=0&&oo.length<9&&oo.every(c=>Number.isInteger(c)&&c>=0&&c<9)&&new Set(oo).size==oo.length&&(y.done||!oo.includes(pos)&&oo.length<8)&&H32.test(y.seed))
+   s.ny={H:r2(H),pos,o:oo,fee:r2(num(y.fee,0,0,1e7)),lg:AR(y.lg).slice(0,12).map(t=>str(t,140)),nt:num(y.nt,0,0,1e14),seed:y.seed,hash:str(y.hash,64),done:y.done?1:0,surv:y.surv?1:0}}
+ const lg=OB(o.lg);if(lg)Object.keys(lg).slice(0,8).forEach(k=>{if(/^[A-Z0-9]{5}$/.test(k))s.lg[k]=int(lg[k],0,0,1e9)});
+ s.shh=r2(num(o.shh,0,0,1e12));s.shs=Math.min(int(o.shs,0,0,1e9),Math.floor(s.shh/25));s.shd=str(o.shd,10);
+ s.jr=AR(o.jr).filter(e=>Array.isArray(e)&&e.length==5&&Number.isFinite(e[0])&&typeof e[1]=='string'&&Number.isFinite(e[3])&&Number.isFinite(e[4])).slice(0,60).map(e=>[e[0],str(e[1],1),str(e[2],30),r2(e[3]),r2(e[4])]);
+ s.fr=AR(o.fr).map(OB).filter(e=>e&&H32.test(e.s)&&H64.test(e.h)).slice(0,12).map(e=>({t:num(e.t,0,0,1e14),g:str(e.g,30),h:e.h,s:e.s}));
+ const gs=OB(o.gs);if(gs)Object.keys(gs).slice(0,24).forEach(k=>{const v=OB(gs[k]);if(v)s.gs[str(k,30)]={n:int(v.n,0,0,1e9),b:r2(num(v.b,0,0,1e12)),w:r2(num(v.w,0,0,1e12)),t:r2(num(v.t,0,0,1e9))}});
+ const lm=OB(o.lim);if(lm)s.lim={d:int(lm.d,0,0,1e6),r:[0,15,30,60].includes(lm.r)?lm.r:30,p:num(lm.p,0,0,1e14),nd:int(lm.nd,-1,-1,1e6),nt:num(lm.nt,0,0,1e14)};
+ s.ld=str(o.ld,10);s.lb=r2(num(o.lb,0,-1e12,1e12));s.ob=o.ob?1:0;
+ return s}
 
 /* случайность: сид раунда задаёт исход, хеш сида виден до ставки */
 const rnd=()=>crypto.getRandomValues(new Uint32Array(1))[0]/4294967296;
@@ -22,15 +55,46 @@ const sha=s=>crypto.subtle?crypto.subtle.digest('SHA-256',new TextEncoder().enco
 function rngOf(seed){let a=parseInt(seed.slice(0,8),16)|0,c=parseInt(seed.slice(8,16),16)|0,d=parseInt(seed.slice(16,24),16)|0,e=parseInt(seed.slice(24,32),16)|0;
  const nx=()=>{a|=0;c|=0;d|=0;e|=0;const t=(a+c|0)+e|0;e=e+1|0;a=c^c>>>9;c=d+(d<<3)|0;d=d<<21|d>>>11;d=d+t|0;return(t>>>0)/4294967296};
  for(let i=0;i<15;i++)nx();return nx}
+
+/* одна активная вкладка на профиль. Новая вкладка забирает игру себе, старая засыпает и больше ничего не пишет: звёзды и раунды нельзя задвоить двумя окнами */
+const TABK=KEY+'-tab',TAB=newSeed();
+try{localStorage.setItem(TABK,TAB)}catch(e){}
+function sleep(){if(ASLEEP)return;ASLEEP=1;const t=TM;TM=[];t.forEach(x=>x());A={};const R=RM;RM=null;if(R&&R.mq)try{R.mq.close()}catch(e){}
+ const m=$('#modal');if(m){m.innerHTML=`<div class='shade'></div><div class='sheet' role='dialog' aria-modal='true'><div class='hd t2'>Шайка открыта в другой вкладке</div><p class='mt mut'>Игра идёт там, чтобы звёзды и раунды не задвоились. Эта вкладка уснула.</p><button class='btn' data-a='wake'>Играть здесь</button></div>`;m.className='on'}}
+const mine=()=>{if(ASLEEP)return false;let v=TAB;try{v=localStorage.getItem(TABK)}catch(e){}if(v&&v!=TAB){sleep();return false}return true};
+addEventListener('storage',e=>{if(e.key==TABK&&e.newValue&&e.newValue!=TAB)sleep()});
+
+let S=DEF();
+try{S=norm(JSON.parse(localStorage.getItem(KEY)||'null'))}catch(e){}
+
+/* журнал операций пишется в одном месте: перед каждым сохранением, по разнице баланса, ставок и выигрышей. Мимо него не проходит ни одна операция */
+const SG={vylazka:'Вылазка',tihiy:'Тихий час',torg:'Торг',nychka:'Нычка',uliki:'Улики',papka:'Улики',oblava:'Облава',exam:'Экзамен',shop:'Лавка',inv:'Вещдоки',me:'Демо-счёт',gang:'Шайка'};
+const gameOf=()=>CUR=='table'&&RM&&typeof ENG!='undefined'&&ENG[RM.game]?ENG[RM.game].name:SG[CUR]||'';
+let SV={bal:S.bal,bet:S.bet,won:S.won,n:S.n},JG='',SAVEBAD=0;
+function audit(){const dB=r2(S.bal-SV.bal),dT=r2(S.bet-SV.bet),dW=r2(S.won-SV.won),dN=S.n-SV.n;if(!dB&&!dT&&!dW){JG='';return}
+ const g=JG||gameOf();JG='';SV={bal:S.bal,bet:S.bet,won:S.won,n:S.n};
+ const add=(k,x)=>{S.jr.unshift([Date.now(),k,g,r2(x),S.bal]);if(S.jr.length>60)S.jr.length=60};
+ let rest=r2(dB+dT-dW);
+ if(dT>0)add('b',-dT);else if(dT<0)add('r',-dT);
+ if(dW>0){if(rest<0&&rest>=-dW-.005){add(r2(dW+rest)>0?'w':'g',dW);rest=0}else add('w',dW)}
+ if(Math.abs(rest)>.005)add(rest>0?'c':'s',rest);
+ if(g&&(dT||dW)){const z=S.gs[g]||(S.gs[g]={n:0,b:0,w:0,t:0});z.n=Math.max(0,z.n+dN);z.b=r2(Math.max(0,z.b+dT));z.w=r2(z.w+Math.max(0,dW));if(dW>z.t)z.t=dW}}
+function save(){if(!mine())return;audit();try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){if(!SAVEBAD){SAVEBAD=1;setTimeout(()=>toast('Браузер не даёт сохранять: прогресс доживёт только до закрытия вкладки','bad'),0)}}}
+/* сброс демо: счёт и журнал начинаются заново, а пауза, лимиты и сегодняшний проигрыш остаются. Сбросом их не обойти */
+function wipe(){const keep={pid:S.pid,name:S.name,mute:S.mute,lim:S.lim,ob:S.ob},lost=lossToday();S=DEF();Object.assign(S,keep);S.ld=today();S.lb=-lost;SV={bal:S.bal,bet:S.bet,won:S.won,n:S.n};JG='';save()}
+
 if(!S.pid){S.pid=hex(crypto.getRandomValues(new Uint8Array(5)));save()}
 const myName=()=>S.name||'Игрок '+(parseInt(S.pid.slice(0,4),16)%90+10);
 let FR=null;
 function newRound(){const R=FR={seed:newSeed(),hash:'',done:0};R.next=rngOf(R.seed);sha(R.seed).then(h=>{R.hash=h;fairUp()});return R}
-const fairSet=(hash,seed)=>{FR={hash:esc(hash||''),seed:esc(seed||''),done:seed?1:0}};
+/* закрытый раунд попадает в список «Честная игра»: хеш, показанный до ставки, и сид, открытый после */
+function fairRec(){const R=FR;if(!R||!R.done||R.rec||!H32.test(R.seed||''))return;R.rec=1;const g=gameOf(),s=R.seed;
+ Promise.resolve(R.hash||sha(s)).then(h=>{if(!H64.test(h||'')||S.fr.some(e=>e.s==s))return;S.fr.unshift({t:Date.now(),g,h,s});if(S.fr.length>12)S.fr.length=12;save()})}
+const fairSet=(hash,seed)=>{FR={hash:esc(hash||''),seed:esc(seed||''),done:seed?1:0};fairRec()};
 const fairTxt=()=>!FR||!FR.hash&&!FR.seed?'хеш появится перед раундом':FR.done?'сид раунда '+FR.seed.slice(0,10)+'…':'хеш раунда '+(FR.hash?FR.hash.slice(0,6)+'…'+FR.hash.slice(-4):'…');
 const fairUp=()=>{const e=$('#fair');if(e)e.textContent=fairTxt()};
 const fairEl=()=>`<button class='fair' data-a='fair'>Честная игра · <span id='fair'>${fairTxt()}</span> ›</button>`;
-const fairDone=()=>{if(FR)FR.done=1;fairUp()};
+const fairDone=()=>{if(FR)FR.done=1;fairUp();fairRec()};
 
 /* картинки */
 const P={games:`<path d='M4 4h7v7H4zM13 4h7v7h-7zM4 13h7v7H4zM13 13h7v7h-7z' fill='currentColor' stroke='none'/>`,
@@ -41,29 +105,45 @@ const P={games:`<path d='M4 4h7v7H4zM13 4h7v7h-7zM4 13h7v7H4zM13 13h7v7h-7z' fil
  gift:`<path d='M3 11h18v10H3zM2 7h20v4H2zM12 7v14M12 7C9.5 2.5 5 4 7.5 7M12 7c2.5-4.5 7-3 4.5 0'/>`,
  star:`<path d='M12 3l2.7 5.8 6.3.8-4.6 4.4 1.2 6.3L12 17.2 6.4 20.3l1.2-6.3L3 9.6l6.3-.8z' fill='currentColor' stroke='none'/>`,
  ok:`<path d='M5 12.5l4.5 4.5L19 7.5'/>`};
-const ic=n=>`<svg class='ic' viewBox='0 0 24 24'>${P[n]}</svg>`;
-const face=(id,s)=>{const p=ART[id];return `<svg class='face' viewBox='0 0 200 200' width='${s}' height='${s}'><path d='${p[0]}' fill='#f0e4ca'/><path d='${p[1]}' fill='url(#ht)' fill-rule='evenodd'/><path d='${p[2]}' fill='#12100e' fill-rule='evenodd'/><path d='${p[3]}' fill='#f6821f' fill-rule='evenodd'/></svg>`};
+const ic=n=>`<svg class='ic' viewBox='0 0 24 24' aria-hidden='true'>${P[n]}</svg>`;
+const face=(id,s)=>{const p=ART[id];return `<svg class='face' viewBox='0 0 200 200' width='${s}' height='${s}' aria-hidden='true'><path d='${p[0]}' fill='#f0e4ca'/><path d='${p[1]}' fill='url(#ht)' fill-rule='evenodd'/><path d='${p[2]}' fill='#12100e' fill-rule='evenodd'/><path d='${p[3]}' fill='#f6821f' fill-rule='evenodd'/></svg>`};
 const FACES=['kepka','sova','seryi','laska','voron','zhuk','lis','vepr'];
-const c3=(k,size,q)=>`<canvas class='m3' data-m3='${k}' data-q='${q||k}' width='${size*2}' height='${size*2}' style='width:${size}px;height:${size}px'></canvas>`;
+const c3=(k,size,q)=>`<canvas class='m3' data-m3='${k}' data-q='${q||k}' width='${size*2}' height='${size*2}' style='width:${size}px;height:${size}px' aria-hidden='true'></canvas>`;
 
 /* всплывашки */
 const post=()=>{if(typeof m3scan=='function')m3scan()};
-function toast(t,c){const e=document.createElement('div');e.className='toast '+(c||'');e.innerHTML=t;$('#toasts').append(e);setTimeout(()=>e.remove(),3000)}
-function modal(h){const m=$('#modal');m.innerHTML=`<div class='shade' data-a='close'></div><div class='sheet'><i class='grab'></i>${h}</div>`;m.className='on';post()}
-function closeM(){const m=$('#modal');m.className='';m.innerHTML=''}
-const copy=t=>{try{navigator.clipboard.writeText(t).then(()=>toast('Скопировано. Вставь в чат.'),()=>toast('Не вышло скопировать'))}catch(e){toast('Не вышло скопировать')}};
+function toast(t,c){const T=$('#toasts'),e=document.createElement('div');e.className='toast '+(c||'');e.innerHTML=t;while(T.children&&T.children.length>2)T.firstChild.remove();T.append(e);setTimeout(()=>e.remove(),3000)}
+function modal(h){if(ASLEEP)return;const m=$('#modal');m.innerHTML=`<div class='shade' data-a='close'></div><div class='sheet' role='dialog' aria-modal='true'><i class='grab'></i>${h}</div>`;m.className='on';post()}
+function closeM(){if(ASLEEP)return;const m=$('#modal');m.className='';m.innerHTML=''}
+const copy=t=>{const ok=()=>toast('Скопировано. Вставь в чат.'),no=()=>{try{const a=document.createElement('textarea');a.value=t;a.style.position='fixed';a.style.opacity=0;document.body.append(a);a.select();const r=document.execCommand('copy');a.remove();if(r)ok();else toast('Не вышло скопировать')}catch(e){toast('Не вышло скопировать')}};
+ try{navigator.clipboard.writeText(t).then(ok,no)}catch(e){no()}};
+
+/* спокойная игра: дневной лимит проигрыша, пауза и напоминание о времени. Проверяются перед каждой ставкой */
+const lossToday=()=>{const d=today();if(S.ld!=d){S.ld=d;S.lb=r2(S.bet-S.won)}return Math.max(0,r2(S.bet-S.won-S.lb))};
+const limNow=()=>{const L=S.lim;if(L.nd>=0&&Date.now()>=L.nt){L.d=L.nd;L.nd=-1;L.nt=0}return L};
+function betStop(x){const L=limNow(),now=Date.now();
+ if(L.p>now)return`Пауза до ${hm(L.p)}: ставки закрыты, как ты и просил`;
+ if(L.d){const left=r2(L.d-lossToday());if(x>left+.005)return left>0?`Дневной лимит проигрыша ${st(L.d)}: на сегодня осталось ${st(left)}`:`Дневной лимит проигрыша ${st(L.d)} выбран. Ставки откроются завтра`}
+ return''}
+const SES={t0:Date.now(),at:Date.now(),bet:S.bet,won:S.won,n:S.n};
+function rcShow(){const r=S.lim.r,now=Date.now();if(!r||now-SES.at<r*6e4)return;const n=S.n-SES.n;SES.at=now;if(n<1)return;const d=r2(S.won-SES.won-(S.bet-SES.bet));
+ modal(`<div class='hd t2'>Ты в игре ${f(Math.round((now-SES.t0)/6e4))} мин</div><p class='mt'>За это время: ставок ${f(n)}, поставлено ${st(S.bet-SES.bet)}, вернулось ${st(S.won-SES.won)}.</p><div class='big ${d<0?'red':''}' style='font-size:44px'>${d<0?'−':'+'}${st(Math.abs(d))}</div><button class='btn' data-a='close'>Играю дальше</button><button class='btn dk' data-a='go' data-v='calm'>Пауза и лимиты</button><p class='mut c mt'>Напоминание приходит раз в ${r} минут. Меняется в разделе «Спокойная игра».</p>`)}
 
 /* деньги */
 let BAL=S.bal,balRaf=0;
-function hud(){$('#hud').innerHTML=`<div class='logo hd' data-a='go' data-v='lobby'>Шайка</div><span class='chip'>демо</span><button class='balc' data-a='go' data-v='me'><b id='bal'>${f(S.bal)}</b> ★<i>+</i></button>`;BAL=S.bal}
+function hud(){$('#hud').innerHTML=`<div class='logo hd' data-a='go' data-v='lobby'>Шайка</div><span class='chip'>демо</span><button class='balc' data-a='go' data-v='me' aria-label='Баланс и профиль'><b id='bal'>${f(S.bal)}</b> ★<i>+</i></button>`;BAL=S.bal}
 function balTo(){const e=$('#bal'),a=BAL,b=S.bal,t0=performance.now();cancelAnimationFrame(balRaf);if(!e)return;
  if(Math.abs(a-b)<.005){BAL=b;e.textContent=f(b);return}
  const c=e.parentNode;c.classList.remove('up','dn');void c.offsetWidth;c.classList.add(b>a?'up':'dn');
  const step=()=>{const k=Math.min(1,(performance.now()-t0)/600);BAL=k<1?a+(b-a)*(1-Math.pow(1-k,3)):b;e.textContent=f(k<1?Math.round(BAL):b);if(k<1)balRaf=requestAnimationFrame(step)};step()}
-function charge(x,shop){x=r2(x);if(x>S.bal+1e-9){toast('Не хватает звёзд. Демо-баланс пополняется во вкладке «Я».','bad');return false}S.bal=r2(S.bal-x);if(!shop){S.bet=r2(S.bet+x);S.n++}save();balTo();return true}
-function credit(x){S.bal=r2(S.bal+x);save();balTo()}
-function refund(x){S.bet=r2(Math.max(0,S.bet-x));S.n=Math.max(0,S.n-1);credit(x)}
-function pay(x,game,m){x=r2(x);if(x<=0)return;S.won=r2(S.won+x);credit(x);gain(x);if(game)feed('Ты',game,x,m)}
+function charge(x,shop){x=r2(x);if(!Number.isFinite(x)||x<0||!mine())return false;
+ if(!shop){const why=betStop(x);if(why){toast(why,'bad');return false}}
+ if(x>S.bal+1e-9){toast('Не хватает звёзд. Демо-баланс пополняется во вкладке «Я».','bad');return false}S.bal=r2(S.bal-x);if(!shop){S.bet=r2(S.bet+x);S.n++}save();balTo();return true}
+function credit(x){x=r2(x);if(!(x>0)||!Number.isFinite(x))return;S.bal=Math.min(MAXB,r2(S.bal+x));save();balTo()}
+function refund(x){x=r2(x);if(!(x>0)||!Number.isFinite(x))return;S.bet=r2(Math.max(0,S.bet-x));S.n=Math.max(0,S.n-1);credit(x)}
+function pay(x,game,m,lbl){x=r2(x);if(!(x>0)||!Number.isFinite(x))return;x=Math.min(x,1e6);JG=lbl||game||'';S.won=r2(S.won+x);credit(x);gain(x);if(game)feed('Ты',game,x,m)}
+/* списание по счёту стола: не больше, чем есть на балансе. В минус счёт не уходит никогда */
+function debit(x,game){x=Math.min(r2(x),S.bal);if(!(x>0))return 0;JG=game||'';S.bal=r2(S.bal-x);S.bet=r2(S.bet+x);S.n++;save();balTo();return x}
 const liveSet=(g,x)=>{S.live=g?{g,x:r2(x)}:null;save()};
 
 /* лента */
@@ -74,25 +154,30 @@ function feed(n,g,x,m){FEED.unshift({n,g,x,m});if(FEED.length>12)FEED.length=12;
 function botFeed(){const g=pick([['Вылазка',[1.43,2.59,3.32,4.13,5.67]],['Взлом',[1.1,3,3,10]],['Тихий час',[1.4,2,2.8,4]],['Торг',[1.2,1.5,2,3,5]],['Улики',[1,1.5,3,6]],['Не буди Вепря',[1.25,1.56,2.44,3.9]],['Нычка',[2.88,4.8,8.64]],['Замес',[1.9]]]),m=pick(g[1]);feed(pick(BOTS),g[0],r2(pick([5,10,20,25,35])*m),m)}
 
 /* экраны */
-let A={},TM=[],CUR='lobby',RM=null;
 const SCR={};
 const hnow=()=>Date.now()+(RM?RM.off:0);
 const later=(fn,ms)=>{const id=setTimeout(fn,ms);TM.push(()=>clearTimeout(id));return id};
 const every=(fn,ms)=>{const id=setInterval(fn,ms);TM.push(()=>clearInterval(id))};
 const view=h=>{$('#app').innerHTML=h;post()};
-function go(n,arg){const ex=A.exit;A={};if(ex)try{ex()}catch(e){}const t=TM;TM=[];t.forEach(x=>x());CUR=n;closeM();SCR[n](arg);nav();scrollTo(0,0);const a=$('#app');a.classList.remove('in');void a.offsetWidth;a.classList.add('in')}
+/* экран, который не смог открыться, не роняет демо: игрок возвращается в лобби, ошибка остаётся в списке на вкладке «Я» */
+function go(n,arg){if(ASLEEP)return;if(!SCR[n])n='lobby';const ex=A.exit;A={};if(ex)try{ex()}catch(e){oops(e)}const t=TM;TM=[];t.forEach(x=>x());CUR=n;closeM();
+ try{SCR[n](arg)}catch(e){oops(e);if(n!='lobby'){toast('Экран не открылся. Вернули тебя в лобби.','bad');return go('lobby')}throw e}
+ nav();scrollTo(0,0);const a=$('#app');a.classList.remove('in');void a.offsetWidth;a.classList.add('in');rcShow()}
 const TABS=[['lobby','Игры','games'],['gang','Шайка','gang'],['inv','Вещдоки','inv'],['shop','Лавка','shop'],['me','Я','me']];
-function nav(){const t=TABS.some(x=>x[0]==CUR)?CUR:'lobby',n=S.inv.filter(i=>!i.st).length;$('#nav').innerHTML='<div>'+TABS.map(x=>`<button data-a='go' data-v='${x[0]}' class='${x[0]==t?'on':''}'>${ic(x[2])}<span>${x[1]}${x[0]=='inv'&&n?' · '+n:''}</span></button>`).join('')+'</div>'}
-const GA={go:v=>go(v),close:closeM,
- fair(){modal(`<div class='hd t2'>Честная игра</div><p class='mt'>Перед раундом выбирается сид, и ты видишь его хеш SHA-256. Исход раунда считается только из сида. После раунда сид открывается: посчитай хеш сам и сверь с тем, что видел до ставки. Подменить исход после ставки нельзя.</p><p class='mt mut'>Хеш: ${FR&&FR.hash||'появится перед раундом'}</p><p class='mut'>Сид: ${FR&&FR.done?FR.seed:'откроется после раунда'}</p><p class='mt mut'>В демо роль сервера играет браузер: твой или хозяина стола.</p><button class='btn dk' data-a='close'>Понятно</button>`)},
- name(){modal(`<div class='hd t2'>Как тебя звать за столом</div><input id='nmi' class='inp' maxlength='14' value='${esc(myName())}'><button class='btn' data-a='nameok'>Сохранить</button>`)},
+function nav(){const t=TABS.some(x=>x[0]==CUR)?CUR:CUR=='calm'||CUR=='log'?'me':'lobby',n=S.inv.filter(i=>!i.st).length;$('#nav').innerHTML='<div>'+TABS.map(x=>`<button data-a='go' data-v='${x[0]}' class='${x[0]==t?'on':''}'${x[0]==t?` aria-current='page'`:''}>${ic(x[2])}<span>${x[1]}${x[0]=='inv'&&n?' · '+n:''}</span></button>`).join('')+'</div>'}
+const fairBox=(h,s,k)=>`<p class='mt mut'>Хеш до ставки:</p><p class='mono'>${h||'появится перед раундом'}</p><p class='mut'>Сид после раунда:</p><p class='mono'>${s||'откроется после раунда'}</p>${h&&s?`<div id='fchk' class='mt'><button class='btn dk' data-a='fairchk' data-v='${k}'>Проверить: посчитать хеш от сида<small>SHA-256 считает твой браузер, прямо сейчас</small></button></div>`:''}`;
+const GA={go:v=>go(v),close:closeM,wake(){location.reload()},
+ fair(){modal(`<div class='hd t2'>Честная игра</div><p class='mt'>Перед раундом выбирается сид, и ты видишь его хеш SHA-256. Исход раунда считается только из сида. После раунда сид открывается: посчитай хеш сам и сверь с тем, что видел до ставки. Подменить исход после ставки нельзя.</p>${fairBox(FR&&FR.hash,FR&&FR.done?FR.seed:'',-1)}<p class='mt mut'>В демо роль сервера играет браузер: твой или хозяина стола. Прошлые раунды лежат во вкладке «Я».</p><button class='btn dk' data-a='close'>Понятно</button>`)},
+ fairchk(v){const e=+v<0?FR&&{h:FR.hash,s:FR.seed}:S.fr[+v],box=$('#fchk');if(!e||!box)return;sha(e.s).then(h=>{const ok=h&&h==e.h;box.innerHTML=`<div class='res ${ok?'win':'bad'}' style='margin:0'><div class='hd'>${ok?'Совпало':'Не совпало'}</div><p class='mono'>${h||'браузер не умеет считать SHA-256 на этой странице'}</p><p>${ok?'Хеш от открытого сида равен тому, что показали до ставки. Исход не подменяли.':'Хеш от сида другой. Такого быть не должно: напиши нам.'}</p></div>`;snd(ok?'coin':'lose')})},
+ name(){modal(`<div class='hd t2'>Как тебя звать за столом</div><input id='nmi' class='inp' maxlength='14' value='${esc(myName())}' aria-label='Имя за столом'><button class='btn' data-a='nameok'>Сохранить</button>`)},
  nameok(){const v=esc($('#nmi').value||'').trim().slice(0,14);if(v){S.name=v;save();if(typeof tName=='function')tName()}closeM();if(A.rd2)A.rd2()}};
-document.addEventListener('click',e=>{const el=e.target.closest('[data-a]');if(!el||el.disabled)return;const fn=A[el.dataset.a]||GA[el.dataset.a];if(fn){snd('tap');fn(el.dataset.v,el,e)}});
+document.addEventListener('click',e=>{const el=e.target.closest('[data-a]');if(!el||el.disabled)return;if(ASLEEP&&el.dataset.a!='wake')return;const fn=A[el.dataset.a]||GA[el.dataset.a];if(fn){snd('tap');fn(el.dataset.v,el,e)}});
+document.addEventListener('keydown',e=>{if(e.key=='Escape'&&!ASLEEP&&$('#modal').className=='on')closeM()});
 
 /* общие куски экранов */
-const hdr=(t,sub,b)=>`<div class='top'><button class='back' data-a='go' data-v='${b||'lobby'}'>‹</button><div><div class='hd t1'>${t}</div><div class='mut'>${sub||''}</div></div></div>`;
+const hdr=(t,sub,b)=>`<div class='top'><button class='back' data-a='go' data-v='${b||'lobby'}' aria-label='Назад'>‹</button><div><h1 class='hd t1'>${t}</h1><div class='mut'>${sub||''}</div></div></div>`;
 const say=(id,q,sub,mood)=>`<div class='say ${mood||''}'>${face(id,78)}<div class='bub'><b>«${q}»</b><span class='mut'>${sub||''}</span></div></div>`;
-const seg=(a,opts,cur,lb)=>`<div class='seg'>${opts.map(o=>`<button data-a='${a}' data-v='${o}' class='${o==cur?'on':''}'>${lb?lb(o):o}</button>`).join('')}</div>`;
+const seg=(a,opts,cur,lb)=>`<div class='seg'>${opts.map(o=>`<button data-a='${a}' data-v='${o}' class='${o==cur?'on':''}'${o==cur?` aria-pressed='true'`:''}>${lb?lb(o):o}</button>`).join('')}</div>`;
 const lab=(t,n,c)=>`<div class='lab'>${t}<span class='${c||'mut'}'>${n||''}</span></div>`;
 const tbar=(dl,tot)=>`<div class='timer'><i style='animation-duration:${tot}s;animation-delay:${r2(Math.max(0,(dl-hnow())/1000)-tot)}s'></i></div>`;
 
