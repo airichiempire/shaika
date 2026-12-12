@@ -11,6 +11,7 @@ const tblKill=()=>{try{localStorage.removeItem(TK())}catch(e){}};
 function ledger(sn){const L=S.lg||(S.lg={}),m=L[sn.id]||0;let top=m;
  (sn.owe||[]).forEach(e=>{if(!e||e.p!=S.pid||!(e.i>m))return;top=Math.max(top,e.i);const x=+e.x||0;
   if(Array.isArray(e.it)&&FD[e.j]){const G=grant(e.j,e.it.filter(i=>FD[e.j][2][i]!=null),1);setTimeout(G.show,Math.max(0,Math.min(9000,(+e.q||0)-hnow())))}
+  else if(e.gf&&x>0){S.inv.unshift({id:S.id++,v:x,k:e.gf=='m'||e.gf=='p'?e.gf:'k',fr:'Цель в «Отрыве»',st:0});S.won=r2(S.won+x);save();nav();feed('Ты',esc(e.g||''),x,+e.m||0);toast(`Подарок на ${st(x)} лежит в вещдоках`,'win')}
   else if(x<0){S.bal=r2(S.bal+x);S.bet=r2(S.bet-x);S.n++;save();balTo()}
   else if(x>0){if(e.rf)refund(x);else pay(x,esc(e.g||''),+e.m||0);if(CUR!='table'&&ENG[sn.game])toast(`Стол «${ENG[sn.game].name}»: ${e.rf?'ставка вернулась':'+'+st(x)}`,'win')}});
  if(top>m){L[sn.id]=top;const ks=Object.keys(L);if(ks.length>8)delete L[ks[0]];save()}}
@@ -70,7 +71,7 @@ function openTable(game,opt){if(RM)closeTable(1);const E=ENG[game];
  for(let k=0;k<E.bots;k++)addBot();RM.snap=hSnap();hSave()}
 
 /* гость */
-const gNeed=()=>{const sn=RM.snap;if(!sn||!ENG[sn.game])return 0;return sn.game=='duel'?(FD[sn.opt.j]||[0,0])[1]:ENG[sn.game].own?(sn.P.find(p=>p.i==S.pid)||{}).s||25:+sn.opt.s||0};
+const gNeed=()=>{const sn=RM.snap;if(!sn||!ENG[sn.game])return 0;return ENG[sn.game].need?ENG[sn.game].need(sn):sn.game=='duel'?(FD[sn.opt.j]||[0,0])[1]:ENG[sn.game].own?(sn.P.find(p=>p.i==S.pid)||{}).s||25:+sn.opt.s||0};
 function gPing(){if(RM&&!RM.host&&RM.mq&&!RM.bye)RM.mq.pub(tpc(RM.id,'a'),{t:'p',p:S.pid,n:myName(),ok:S.bal>=gNeed()?1:0})}
 function gDead(msg){const R=RM,sn=R.snap;if(sn&&sn.g&&!sn.g.over){let d=0;sn.owe.forEach(e=>{if(e.p==S.pid&&e.rd==sn.g.id)d+=+e.x||0});if(d<-.001){refund(-d);msg+=' Ставка этого раунда вернулась.'}}
  (S.lg||(S.lg={}))[R.id]=1e9;save();closeTable(1);toast(msg,'bad');if(CUR=='table')go('lobby')}
