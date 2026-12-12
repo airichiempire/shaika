@@ -2,15 +2,17 @@
 const GAMES=[['vylazka','Вылазка','kepka','Кепка','Рискни ещё на комнату или уноси мешок.','Соло','дому 3%'],['vzlom','Взлом','sova','Сова','Шайка вместе подбирает код сейфа.','Вместе до пяти','дому 3,5%',1],['zames','Замес','seryi','Серый','Стая на стаю: чья добыча больше.','Команды','комиссия 5%',1],['nychka','Нычка','laska','Ласка','Спрячь звёзды. Другие платят, чтобы найти.','Игроки между собой','комиссия 2%'],['tihiy','Тихий час','voron','Ворон','Мешок растёт, пока Ворон молчит.','Идёт фоном','дому 3%'],['torg','Торг','zhuk','Жук','Назови цену. У Жука в голове потолок.','Соло','дому от 4%'],['uliki','Улики','lis','Лис','Папки Лиса: подарки и дела на шайку.','Кейсы','дому 4%'],['vepr','Не буди Вепря','vepr','Вепрь','Тащит один, растёт у всех.','Комната до шести','дому 4%',1]];
 const tile=(g,n,c)=>`<button class='card gm st${c||''}' style='--i:${n}' data-a='play' data-v='${g[0]}'><div class='row'>${g[2]?face(g[2],58):`<div class='tart'>${TART[g[0]]()}</div>`}<div><div class='hd t2'>${g[1]}</div><div class='mut'>ведёт ${g[3]}</div></div></div><p>${g[4]}</p><div class='row tags'><span class='chip'>${g[5]}</span><span class='chip or'>${g[6]}</span>${g[7]?`<span class='chip lv'>по ссылке</span>`:''}</div></button>`;
 SCR.lobby=()=>{
+ /* набор игр и скамейка берутся из настроек оболочки */
+ const GL=BR.games?GAMES.filter(g=>BR.games.includes(g[0])):GAMES,BL=BR.bench?BENCH:[];
  shUpd();const used=S.free==today(),T=RM&&(RM.live||RM.bye)?RM:null;
  const stop=TS?betStop(.01):'';
  view((stop?`<button class='card stopc row' data-a='go' data-v='calm'><div class='grow'><b>Ставки закрыты</b><div class='mut'>${stop}</div></div><span class='chip or'>спокойная игра</span></button>`:'')+(T?`<button class='card tstrip row' data-a='go' data-v='table'><i class='dot on'></i><div class='grow'><b>${T.bye?'Ждём расчёт по столу':'Твой стол открыт'}: ${T.game?ENG[T.game].name:'подключаемся'}</b><div class='mut'>стол ${T.id} · нажми, чтобы вернуться</div></div><span class='chip or'>живой</span></button>`:'')
   +`<button class='card gang row' data-a='go' data-v='gang'><div class='avs'><i class='av'>Я</i><i class='av'>М</i><i class='av'>Л</i><i class='av'>Д</i></div><div class='grow'><b>Шайка «Ночная смена»</b><div class='mut'>Налёт недели: норму сыграли 3 из 5 · осколков: ${shAll()}</div></div><div class='c'><b class='gold'>3 420 ★</b><div class='mut'>общак</div></div></button>`
   +`<div class='free'><div><div class='hd'>Бесплатная игра дня</div><p>Одна на выбор. Платит дом.<br><b>Вывод после пополнения и 7 дней в игре</b></p></div><div class='col'>${used?`<span class='chip'>сыграна, новая завтра</span>`:`<button data-a='freeV'>Вылазка</button><button data-a='freeP'>Папка Лиса</button>`}</div></div>`
   +`<div class='mut note'>ⓘ Потолок выигрыша на одну ставку сегодня: ${f(W)} ★ сверх неё. В связке он считается на каждую папку, в играх с общим банком выигрыш ограничен банком.</div>`
-  +`<div class='g3 modes'><button class='card md' data-a='go' data-v='uliki'>${ic('gift')}<b>Кейсы</b><span class='mut'>папки Лиса</span></button><button class='card md' data-a='go' data-v='upg'>${ic('star')}<b>Апгрейд</b><span class='mut'>торг и связка</span></button><button class='card md' data-a='play' data-v='otryv'>${car3(34)}<b>Отрыв</b><span class='mut'>краш-погоня</span></button></div>`
-  +`<div class='g2'>${GAMES.map((g,n)=>tile(g,n)).join('')}</div>`
-  +lab('Скамейка','посчитаны, но в первый релиз не идут')+`<div class='g2'>${BENCH.map((g,n)=>tile(g,n+8,' bn')).join('')}</div>`
+  +`<div class='${BL.length?'g3':'g2'} modes'><button class='card md' data-a='go' data-v='uliki'>${ic('gift')}<b>Кейсы</b><span class='mut'>папки Лиса</span></button><button class='card md' data-a='go' data-v='upg'>${ic('star')}<b>Апгрейд</b><span class='mut'>торг и связка</span></button>${BL.length?`<button class='card md' data-a='play' data-v='otryv'>${car3(34)}<b>Отрыв</b><span class='mut'>краш-погоня</span></button>`:''}</div><button class='card row kdl mt' data-a='go' data-v='dela'>${face(BR.cases[0].h,46)}<div class='grow'><b>Дела героев</b><div class='mut'>Именные кейсы: карточка с полом, должок и сверка шансов</div></div><span class='chip or'>ядро ${CORE}</span></button>`
+  +`<div class='g2 mt'>${GL.map((g,n)=>tile(g,n)).join('')}</div>`
+  +(BL.length?lab('Скамейка','посчитаны, но в первый релиз не идут')+`<div class='g2'>${BL.map((g,n)=>tile(g,n+8,' bn')).join('')}</div>`:'')
   +`<div class='card row mt'><div class='grow'><b>Стол друга</b><div class='mut'>Друг прислал ссылку? Вставь её и садись к нему.</div></div><button class='chip on' data-a='code'>вставить ссылку</button></div>`
   +lab('Лента','демо: боты и ты')+`<div id='feed' class='card'>${feedH()}</div>`
   +`<p class='mut foot'>Прототип механик: ставки, выигрыши и подарки здесь не настоящие, деньги и данные не собираются. Шансы и выплаты те же, что в проектном документе.</p>`);
@@ -40,7 +42,7 @@ pInit();hud();
 if(S.live){const l=S.live;S.live=null;save();if(l.x>0){pay(l.x,'',0,l.g);note(`${esc(l.g)}: раунд закрыт без тебя, на баланс вернулось ${st(l.x)}`,'win')}}
 nyBoot();
 /* ссылка на стол несёт ключ после решётки: эта часть адреса не уходит на сервер */
-const hashR=()=>{const q=/[#&?]r=([A-Za-z0-9]+)/.exec(location.hash||'');return q?q[1]:''},urlClr=()=>{try{history.replaceState(null,'',location.pathname+(QS.get('p')?'?p='+esc(QS.get('p')):''))}catch(e){}};
+const hashR=()=>{const q=/[#&?]r=([A-Za-z0-9]+)/.exec(location.hash||'');return q?q[1]:''},urlClr=()=>{try{const q=[QS.get('p')?'p='+esc(QS.get('p')):'',BR.id=='shaika'?'':'b='+BR.id].filter(Boolean).join('&');history.replaceState(null,'',location.pathname+(q?'?'+q:''))}catch(e){}};
 (()=>{const rc=hashR()||QS.get('r'),bt=bootTable();
  if(rc){urlClr();if(joinTable(rc))return go('table')}
  go(bt?'table':'lobby');
