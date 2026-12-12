@@ -34,7 +34,7 @@ SCR.nychka=()=>{
     +(y.done?resB('laska',d>=0?'win':'bad',y.surv?'Нычка выжила':'Нычку нашли',(d>=0?'+':'−')+st(Math.abs(d)),(y.surv?'Сумма вернулась, все взносы твои.':'Сумма ушла нашедшему, взносы остались тебе.')+' Итог против спрятанного.')+`<button class='btn' data-a='newh'>Спрятать ещё</button>`
      :`<div class='wind'>Нычка лежит. В демо шайка обыскивает её раз в пару секунд, даже если ты уйдёшь в другую игру.</div>`)
     +`<div class='card mt'>${y.lg.map(l=>`<div class='logl'>${l}</div>`).join('')||`<div class='mut'>Пока никто не искал</div>`}</div>`}
-  if(nMode&&y)fairSet(y.hash,y.done?y.seed:'');
+  if(nMode&&y)fairSet(y.hash,y.done?y.seed:'',y.c,y.n);
   view(h+(nMode&&y?fairEl():''));fl=-1;
  }
  A.nyr=c=>{if(!nMode)return;fl=c;snd('flip');draw();if(S.ny&&S.ny.done)fx(S.ny.surv?'win':'siren')};
@@ -48,7 +48,7 @@ SCR.nychka=()=>{
   if(sel==T.pos){T.done=1;pay(T.H,'Нычка',.96*m);fx(m>4?'big':'win');res=resB('laska','win','Нашёл нычку','+'+st(T.H),`Обыск стоил ${st(pr)}. Взносы всех искавших получил ${T.n}.`)}
   else{T.o.push(sel);if(m==2){T.done=1;res=resB('laska','bad','Нычка выжила','−'+st(pr),`Восемь обысков мимо: ${T.n} забирает сумму и взносы. Нычка была ${PLACES[T.pos].toLowerCase()}.`)}else toast('Пусто. Это место теперь открыто для всех.')}
   sel=-1;draw()};
- A.hideit=()=>{if(S.ny&&!S.ny.done||!charge(nH))return;const R=newRound(),y=S.ny={H:nH,pos:Math.floor(R.next()*9),o:[],fee:0,lg:[],nt:Date.now()+1900,seed:R.seed,hash:'',done:0};save();sha(R.seed).then(x=>{y.hash=x;save();if(CUR=='nychka'&&S.ny==y)fairSet(x,'');fairUp()});draw()};
+ A.hideit=()=>{if(S.ny&&!S.ny.done||!charge(nH))return;const R=newRound(),y=S.ny={H:nH,pos:Math.floor(R.next()*9),o:[],fee:0,lg:[],nt:Date.now()+1900,seed:R.seed,hash:R.hash||'',done:0,c:R.cs,n:R.n};save();sha(R.seed).then(x=>{y.hash=x;save();if(CUR=='nychka'&&S.ny==y)fairSet(x,'');fairUp()});draw()};
  A.newh=()=>{S.ny=null;save();draw()};
  draw();
 };
@@ -74,8 +74,8 @@ SCR.tihiy=()=>{
  }
  A.bags=draw;
  A.stake=v=>{tS=+v;draw()};A.mode=v=>{tMode=+v;draw()};A.auto=v=>{tAuto=+v;draw()};
- A.put=()=>{if(S.bags.length>2||!charge(tS))return;const R=newRound();S.bags.push({id:S.id++,s:tS,q:tMode,T:TQ[tMode][0],t0:Date.now(),bust:1/(1-R.next()),auto:tAuto,cap:capOf(tS),d:0});save();snd('stamp');draw()};
- A.take=(v,el)=>{const b=S.bags.find(x=>x.id==v);if(!b)return;const m=Math.min(bagM(b),b.cap);if(m>=b.bust)return tick();S.bags=S.bags.filter(x=>x!=b);const p=r2(b.s*m*.97);pay(p,'Тихий час',m*.97);fx(m>=4?'big':'win',el);toast(`Забрал мешок на ${mx(m)}: +${st(p)}`,'win');draw()};
+ A.put=()=>{if(S.bags.length>2||!charge(tS))return;const R=newRound();S.bags.push({id:S.id++,s:tS,q:tMode,T:TQ[tMode][0],t0:Date.now(),bust:1/(1-R.next()),auto:tAuto,cap:capOf(tS),d:0,sd:R.seed,c:R.cs,n:R.n});R.bg=1;save();snd('stamp');draw()};
+ A.take=(v,el)=>{const b=S.bags.find(x=>x.id==v);if(!b)return;const m=Math.min(bagM(b),b.cap);if(m>=b.bust)return tick();S.bags=S.bags.filter(x=>x!=b);fairBag(b);const p=r2(b.s*m*.97);pay(p,'Тихий час',m*.97);fx(m>=4?'big':'win',el);toast(`Забрал мешок на ${mx(m)}: +${st(p)}`,p>b.s?'win':'');draw()};
  every(upd,120);
  draw();
 };
