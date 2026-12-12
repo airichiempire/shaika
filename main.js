@@ -4,7 +4,7 @@ const tile=(g,n,c)=>`<button class='card gm st${c||''}' style='--i:${n}' data-a=
 SCR.lobby=()=>{
  const used=S.free==today(),T=RM&&(RM.live||RM.bye)?RM:null;
  view((T?`<button class='card tstrip row' data-a='go' data-v='table'><i class='dot on'></i><div class='grow'><b>${T.bye?'Ждём расчёт по столу':'Твой стол открыт'}: ${T.game?ENG[T.game].name:'подключаемся'}</b><div class='mut'>код ${T.bi}${T.id} · нажми, чтобы вернуться</div></div><span class='chip or'>живой</span></button>`:'')
-  +`<button class='card gang row' data-a='go' data-v='gang'><div class='avs'><i class='av'>Я</i><i class='av'>М</i><i class='av'>Л</i><i class='av'>Д</i></div><div class='grow'><b>Шайка «Ночная смена»</b><div class='mut'>Налёт недели: норму сыграли 3 из 5</div></div><div class='c'><b class='gold'>3 420 ★</b><div class='mut'>общак</div></div></button>`
+  +`<button class='card gang row' data-a='go' data-v='gang'><div class='avs'><i class='av'>Я</i><i class='av'>М</i><i class='av'>Л</i><i class='av'>Д</i></div><div class='grow'><b>Шайка «Ночная смена»</b><div class='mut'>Налёт недели: норму сыграли 3 из 5 · осколков: ${shAll()}</div></div><div class='c'><b class='gold'>3 420 ★</b><div class='mut'>общак</div></div></button>`
   +`<div class='free'><div><div class='hd'>Бесплатная игра дня</div><p>Одна на выбор. Платит дом.<br><b>Вывод после пополнения и 7 дней в игре</b></p></div><div class='col'>${used?`<span class='chip'>сыграна, новая завтра</span>`:`<button data-a='freeV'>Вылазка</button><button data-a='freeP'>Папка Лиса</button>`}</div></div>`
   +`<div class='mut note'>ⓘ Потолок выигрыша сегодня: ${f(W)} ★ сверх ставки. Виден до каждой игры.</div>`
   +`<div class='g3 modes'><button class='card md' data-a='go' data-v='uliki'>${ic('gift')}<b>Кейсы</b><span class='mut'>папки Лиса</span></button><button class='card md' data-a='go' data-v='upg'>${ic('star')}<b>Апгрейд</b><span class='mut'>торг и связка</span></button><button class='card md' data-a='play' data-v='otryv'>${car3(34)}<b>Отрыв</b><span class='mut'>краш-погоня</span></button></div>`
@@ -20,13 +20,18 @@ SCR.lobby=()=>{
  A.codeok=()=>{const v=$('#cdi').value;closeM();if(joinTable(v))go('table')};
  every(botFeed,2600);
 };
+/* ОСКОЛКИ: без денег. Осколок падает за каждые 25 ★, проигранные по итогу. Десять осколков собирают страницу альбома, не больше одной в день */
+const shUpd=()=>{const l=S.bet-S.won;if(l>(S.shh||0)){S.shh=l;save()}};
+const shAll=()=>Math.floor((S.shh||0)/25)-(S.shs||0);
 SCR.gang=()=>{
- const have=new Set(S.album);
+ const have=new Set(S.album),sn=shAll(),sd=S.shd==today();
  view(`<div class='hd t1'>Шайка «Ночная смена»</div><div class='mut'>Пять человек, общий общак и налёт недели</div><div class='g2 mt'><div class='cell'><span>Общак</span><b class='gold'>3 420 ★</b></div><div class='cell'><span>Уровень шайки</span><b>4</b></div></div>`
   +`<div class='card mt'>${[[esc(myName()),'ставок в демо: '+S.n],['Марат','дежурный взломщик'],['Лена','норма сыграна'],['Дима','норма сыграна'],['Оля','ещё не заходила']].map((p,j)=>`<div class='pl${j?'':' me'}'><i class='av'>${j?p[0][0]:'Я'}</i><div>${p[0]}<small>${p[1]}</small></div></div>`).join('')}</div>`
   +lab('Налёт недели',`<span class='chip or'>ведёт Вепрь</span>`)+`<div class='card'><b>Норму сыграли 3 из 5</b><div class='bar' style='margin:8px 0'><i style='width:60%'></i></div><div class='mut'>Банк налёта собирают сами игроки, дом в него не докладывает. Банк делят шайки, которые выполнили норму. В демо это витрина: состав шайки нарисован, живые игроки садятся за столы по ссылке.</div></div>`
+  +lab('Осколки','без денег · не продаются')+`<div class='card'><b>Осколков: ${sn}</b><div class='shb'>${[0,1,2,3,4,5,6,7,8,9].map(k=>`<i class='${k<sn?'on':''}'></i>`).join('')}</div><div class='mut'>Осколок падает за каждые 25 ★, проигранные по итогу. Обменять на звёзды или подарки их нельзя. Десять осколков собирают страницу альбома, не больше одной в день.</div><button class='btn dk' data-a='shard' ${sn>=10&&!sd?'':'disabled'}>${sd?'Сегодня страница уже собрана':sn>=10?'Собрать страницу альбома':'Нужно ещё '+(10-sn)}</button></div>`
   +lab('Альбом',`собрано ${have.size} из 24 · без денежных призов`)+`<div class='alb'>${ALB.map((n,c)=>`<div class='${have.has(c*2)||have.has(c*2+1)?'on':''}'>${c<8?face(FACES[c],54):`<i class='av'>${n[0]}</i>`}<b>${n}</b><span>${have.has(c*2)?'●':'○'}${have.has(c*2+1)?'●':'○'}</span></div>`).join('')}</div>`
-  +`<p class='mut foot'>Страницы альбома выпадают из бесплатной папки дня.</p>`);
+  +`<p class='mut foot'>Страницы альбома выпадают из бесплатной папки дня, за экзамен и собираются из осколков.</p>`);
+ A.shard=()=>{if(shAll()<10||S.shd==today())return;const miss=Array.from({length:24},(x,k)=>k).filter(p=>!S.album.includes(p));if(!miss.length)return toast('Альбом уже собран целиком');S.shs=(S.shs||0)+10;S.shd=today();S.album.push(pick(miss));save();snd('stamp');go('gang');fx('win');toast('Страница альбома собрана из осколков','win')};
 };
 SCR.me=()=>{
  view(`<div class='hd t1'>Я</div><div class='card mt c'><div class='pzr'>${c3('coin',92,'me')}</div><div class='mut'>демо-баланс</div><div class='big gold'>${st(S.bal)}</div><div class='g2'><button class='btn' data-a='add'>+1 000 ★</button><button class='btn dk' data-a='reset'>Сбросить демо</button></div></div>`
@@ -49,4 +54,4 @@ nyBoot();
 (()=>{const rc=QS.get('r'),bt=bootTable();
  if(rc){try{history.replaceState(null,'',location.pathname+(QS.get('p')?'?p='+esc(QS.get('p')):''))}catch(e){}if(joinTable(rc))return go('table')}
  go(bt?'table':'lobby')})();
-setInterval(()=>{tick();nyTick();tblTick()},250);
+setInterval(()=>{tick();nyTick();tblTick();shUpd()},250);
