@@ -29,7 +29,7 @@ function burst(x,y,n,col){if(RED||!PX)return;const t0=performance.now();for(let 
 function flyTo(x,y,n){const e=$('#bal');if(RED||!PX||!e)return;const b=e.getBoundingClientRect(),tx=b.left+b.width/2,ty=b.top+b.height/2,t0=performance.now();
  for(let i=0;i<n;i++)PT.push({fly:1,t0:t0+i*50,life:560+rnd()*240,x,y,tx,ty,cx:x+(rnd()-.5)*240,cy:Math.min(y,ty)+40-rnd()*160,r:7,c:'#f0c24b',end:i%3?null:()=>snd('coin')});pGo()}
 function gain(x){flyTo(LX,LY,Math.min(14,3+Math.round(Math.log2(1+x))))}
-function fx(c,el){if(!c)return;const e=$('#fx');if(!S.mute&&navigator.vibrate)try{navigator.vibrate(c=='siren'?[70,50,70]:c=='big'?[25,35,25,35,90]:18)}catch(x){}e.className='';void e.offsetWidth;e.className=c=='big'?'win':c;snd(c=='big'?'win':c);
+function fx(c,el){if(!c||(c=='win'||c=='big')&&ldw())return;const e=$('#fx');if(!S.mute&&navigator.vibrate)try{navigator.vibrate(c=='siren'?[70,50,70]:c=='big'?[25,35,25,35,90]:18)}catch(x){}e.className='';void e.offsetWidth;e.className=c=='big'?'win':c;snd(c=='big'?'win':c);
  if(c=='siren'){kick($('#wrap'),'shk');return}
  const b=el&&el.getBoundingClientRect?el.getBoundingClientRect():null;burst(b?b.left+b.width/2:innerWidth/2,b?b.top+b.height/2:innerHeight*.38,c=='big'?54:26)}
 
