@@ -1,6 +1,6 @@
 'use strict';
 /* MQTT 3.1.1 поверх WebSocket. Только то, что нужно столам: подключиться, подписаться, отправить без подтверждений */
-const BRK=['wss://broker.emqx.io:8084/mqtt','wss://broker.hivemq.com:8884/mqtt','wss://test.mosquitto.org:8081/mqtt'];
+const BRK=['wss://broker.hivemq.com:8884/mqtt','wss://broker.emqx.io:8084/mqtt'];
 function MQ(url,on){
  const te=new TextEncoder(),td=new TextDecoder();let ws,buf=new Uint8Array(0),pi=0,ok=0,subs=[];
  const s2=s=>{const b=te.encode(s);return[b.length>>8,b.length&255,...b]};
