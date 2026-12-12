@@ -1,0 +1,46 @@
+<!doctype html>
+<html lang='ru'>
+<head>
+<meta charset='utf-8'>
+<meta name='viewport' content='width=device-width,initial-scale=1'>
+<title>Открытый верификатор раундов</title>
+<style>
+body{margin:0;background:#12100e;color:#f0e4ca;font:15px/1.45 system-ui,-apple-system,'Segoe UI',Roboto,Arial,sans-serif}
+main{max-width:560px;margin:0 auto;padding:18px}
+h1{font-size:22px;margin:0 0 6px}
+p{color:#aca290;margin:8px 0}
+label{display:block;margin:12px 0 4px;color:#aca290;font-size:12px;text-transform:uppercase;letter-spacing:.04em}
+input{width:100%;box-sizing:border-box;padding:11px;border-radius:10px;border:1px solid #3b362e;background:#1f1c18;color:#f0e4ca;font:14px ui-monospace,Menlo,Consolas,monospace}
+button{margin-top:14px;width:100%;padding:13px;border:0;border-radius:12px;background:#f6821f;color:#12100e;font:700 16px system-ui,sans-serif}
+#out{margin-top:14px;padding:12px;border-radius:12px;border:1px solid #3b362e;background:#1f1c18;word-break:break-all;font:13px ui-monospace,Menlo,Consolas,monospace;white-space:pre-wrap}
+#out.ok{border-color:#8fd694}
+#out.bad{border-color:#f26a5b}
+</style>
+</head>
+<body>
+<main>
+<h1>Открытый верификатор</h1>
+<p>Эта страница ничего не знает об игре и никуда не отправляет данные. Она пересчитывает раунд по открытой формуле. Код страницы короткий и лежит целиком в ней самой: открой исходный код в браузере.</p>
+<label for='s'>Сид раунда, открывается после раунда</label><input id='s' autocomplete='off' autocapitalize='off' spellcheck='false'>
+<label for='c'>Сид игрока</label><input id='c' autocomplete='off' autocapitalize='off' spellcheck='false'>
+<label for='n'>Счётчик раунда</label><input id='n' inputmode='numeric' autocomplete='off'>
+<label for='h'>Хеш, показанный до ставки. Можно не заполнять</label><input id='h' autocomplete='off' autocapitalize='off' spellcheck='false'>
+<button id='go'>Пересчитать</button>
+<div id='out'>Здесь появится расчёт.</div>
+<p>Хеш: SHA-256 от сида раунда. Число № k: первые 8 знаков HMAC-SHA256(сид раунда, «сид игрока:счётчик:k») как шестнадцатеричное число, делённое на 4 294 967 296. Как из числа получается исход, написано в игре рядом с проверкой раунда.</p>
+</main>
+<script>
+'use strict';
+const el=i=>document.getElementById(i),hex=b=>Array.from(new Uint8Array(b),x=>x.toString(16).padStart(2,'0')).join(''),te=new TextEncoder(),NL=String.fromCharCode(10);
+const calc=async()=>{const s=el('s').value.trim().toLowerCase(),c=el('c').value.trim(),n=el('n').value.trim()||'0',h=el('h').value.trim().toLowerCase(),o=el('out');o.className='';
+ if(!/^[0-9a-f]{32}$/.test(s)){o.textContent='Сид раунда: ровно 32 знака, цифры и буквы от a до f.';return}
+ try{const d=hex(await crypto.subtle.digest('SHA-256',te.encode(s))),L=['SHA-256 от сида раунда:',d];
+  if(h){L.push(h==d?'Совпадает с хешем, показанным до ставки.':'НЕ совпадает с хешем, показанным до ставки.');o.className=h==d?'ok':'bad'}
+  if(c){const k=await crypto.subtle.importKey('raw',te.encode(s),{name:'HMAC',hash:'SHA-256'},false,['sign']);L.push('','Числа раунда:');
+   for(let i=0;i<8;i++){const m=hex(await crypto.subtle.sign('HMAC',k,te.encode(c+':'+n+':'+i)));L.push('№ '+i+': '+(parseInt(m.slice(0,8),16)/4294967296).toFixed(6)+'   '+m.slice(0,8))}}
+  o.textContent=L.join(NL)}catch(e){o.textContent='Браузер не дал посчитать: '+e.message+'. Странице нужен адрес по https.'}};
+el('go').onclick=calc;
+const q=location.hash.slice(1).split('.');if(q.length>=3&&q[0]){el('s').value=q[0];el('c').value=q[1];el('n').value=q[2];el('h').value=q[3]||'';calc()}
+</script>
+</body>
+</html>
