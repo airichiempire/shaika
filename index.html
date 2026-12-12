@@ -2,19 +2,23 @@
 <html lang='ru'>
 <head>
 <meta charset='utf-8'>
-<meta name='viewport' content='width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no'>
+<meta name='viewport' content='width=device-width,initial-scale=1,viewport-fit=cover'>
 <meta name='theme-color' content='#12100e'>
 <title>Шайка: демо-прототип</title>
 <meta name='description' content='Восемь игр шайки, кейсы, апгрейд и скамейка с краш-погоней на демо-звёздах: соло, с ботами и за живым столом по ссылке. Без платежей и сбора данных.'>
 <meta property='og:title' content='Шайка: демо-прототип'>
 <meta property='og:description' content='Собери шайку, обчисти сейф. Восемь игр на демо-звёздах, живые столы по ссылке, без платежей и сбора данных.'>
 <link rel='icon' href='data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 24 24%27%3E%3Crect width=%2724%27 height=%2724%27 rx=%275%27 fill=%27%2312100e%27/%3E%3Cpath d=%27M12 3l2.7 5.8 6.3.8-4.6 4.4 1.2 6.3L12 17.2 6.4 20.3l1.2-6.3L3 9.6l6.3-.8z%27 fill=%27%23f6821f%27/%3E%3C/svg%3E'>
+<link rel='manifest' href='manifest.webmanifest'>
+<meta name='mobile-web-app-capable' content='yes'>
+<meta name='apple-mobile-web-app-capable' content='yes'>
+<meta name='apple-mobile-web-app-status-bar-style' content='black-translucent'>
 <link rel='preconnect' href='https://fonts.googleapis.com'>
 <link rel='preconnect' href='https://fonts.gstatic.com' crossorigin>
 <link href='https://fonts.googleapis.com/css2?family=Oswald:wght@500;700&display=swap' rel='stylesheet'>
-<link rel='stylesheet' href='style.css?v=7'>
-<link rel='stylesheet' href='anim.css?v=7'>
-<link rel='stylesheet' href='anim3.css?v=7'>
+<link rel='stylesheet' href='style.css?v=8'>
+<link rel='stylesheet' href='anim.css?v=8'>
+<link rel='stylesheet' href='anim3.css?v=8'>
 </head>
 <body>
 <div id='wrap'>
@@ -24,22 +28,24 @@
 <nav id='nav'></nav>
 <div id='fx'></div>
 <div id='modal'></div>
-<div id='toasts'></div>
-<div id='err'></div>
-<script>window.onerror=function(m,s,l){var e=document.getElementById('err');e.style.display='block';e.textContent='Ошибка демо: '+m+' ('+String(s||'').split('/').pop()+':'+l+')'}</script>
-<script src='art.js?v=7'></script>
-<script src='core.js?v=7'></script>
-<script src='fxk.js?v=7'></script>
-<script src='m3d.js?v=7'></script>
-<script src='mq.js?v=7'></script>
-<script src='games1.js?v=7'></script>
-<script src='games2.js?v=7'></script>
-<script src='cases.js?v=7'></script>
-<script src='eng.js?v=7'></script>
-<script src='eng3.js?v=7'></script>
-<script src='net.js?v=7'></script>
-<script src='table.js?v=7'></script>
-<script src='games3.js?v=7'></script>
-<script src='main.js?v=7'></script>
+<div id='toasts' role='status' aria-live='polite'></div>
+<div id='err' role='alert'></div>
+<noscript><p style='padding:24px;color:#f0e4ca;font:16px system-ui'>Шайка работает только с включённым JavaScript.</p></noscript>
+<script>window.onerror=function(m,s,l){var e=document.getElementById('err');e.style.display='block';e.textContent='Ошибка демо: '+m+' ('+String(s||'').split('/').pop()+':'+l+'). Обнови страницу: прогресс сохранён.'}</script>
+<script src='art.js?v=8'></script>
+<script src='core.js?v=8'></script>
+<script src='fxk.js?v=8'></script>
+<script src='m3d.js?v=8'></script>
+<script src='mq.js?v=8'></script>
+<script src='games1.js?v=8'></script>
+<script src='games2.js?v=8'></script>
+<script src='cases.js?v=8'></script>
+<script src='eng.js?v=8'></script>
+<script src='eng3.js?v=8'></script>
+<script src='net.js?v=8'></script>
+<script src='table.js?v=8'></script>
+<script src='games3.js?v=8'></script>
+<script src='me.js?v=8'></script>
+<script src='main.js?v=8'></script>
 </body>
 </html>

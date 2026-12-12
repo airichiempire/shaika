@@ -69,3 +69,25 @@ canvas.cx3{display:block;flex:none;pointer-events:none}
 .shb{display:flex;gap:4px;margin:8px 0}
 .shb i{flex:1;height:10px;border-radius:3px;background:var(--c2);transform:skewX(-18deg)}
 .shb i.on{background:var(--or)}
+/* v8: журнал, честная игра, спокойная игра, доступность */
+html{touch-action:manipulation}
+:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
+button:focus-visible,.card:focus-visible{border-radius:10px}
+.fair{color:var(--grey)}
+h1{font-size:inherit}
+.mono{font:12px/1.4 ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;word-break:break-all;color:var(--cream);background:var(--c2);border-radius:8px;padding:6px 8px;margin:2px 0 6px;-webkit-user-select:text;user-select:text}
+.jr{display:flex;align-items:center;gap:10px;width:100%;padding:9px 0;border-bottom:1px solid var(--line);text-align:left}
+.jr:last-child{border:0}
+.jr small,.sm{display:block;color:var(--grey);font-size:11px;font-weight:400}
+.jx{text-align:right;white-space:nowrap}
+.jx b{font:700 17px var(--hd)}
+.lk>i{flex:none;font-style:normal;font-size:22px;color:var(--grey);line-height:1}
+.lk:active{transform:scale(.985)}
+.cell.col{flex-direction:column;align-items:flex-start;gap:0}
+.stopc{margin-bottom:10px;border-color:var(--or)}
+.tb .tr span{min-width:0}
+#toasts .toast{max-width:min(440px,calc(100vw - 24px))}
+@media (min-width:700px){#wrap{border-left:1px solid var(--line);border-right:1px solid var(--line);min-height:100vh;background:var(--ink)}}
+.back{width:42px;height:42px}
+.chip.on{min-height:34px}
+.fair{padding:8px 0}
