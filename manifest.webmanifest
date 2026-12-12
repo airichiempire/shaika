@@ -1,0 +1,1 @@
+{"name":"Шайка: демо-прототип","short_name":"Шайка","description":"Восемь игр шайки на демо-звёздах. Без платежей и сбора данных.","start_url":"./","scope":"./","display":"standalone","orientation":"portrait","lang":"ru","background_color":"#12100e","theme_color":"#12100e","icons":[{"src":"icon.svg","sizes":"any","type":"image/svg+xml","purpose":"any"}]}

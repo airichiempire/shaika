@@ -6,7 +6,7 @@ function MQ(url,on){
  const s2=s=>{const b=te.encode(s);return[b.length>>8,b.length&255,...b]};
  const pk=(h,body)=>{let n=body.length;const l=[];do{let d=n&127;n>>=7;if(n)d|=128;l.push(d)}while(n);try{ws.send(new Uint8Array([h,...l,...body]))}catch(e){}};
  const sub0=t=>pk(130,[0,1,...s2(t),0]);
- function parse(){for(;;){if(buf.length<2)return;let i=1,n=0,m=1,d;do{if(i>=buf.length)return;d=buf[i++];n+=(d&127)*m;m*=128}while(d&128);if(buf.length<i+n)return;
+ function parse(){for(;;){if(buf.length<2)return;let i=1,n=0,m=1,d;do{if(i>=buf.length)return;d=buf[i++];n+=(d&127)*m;m*=128}while(d&128);if(n>262144){try{ws.close()}catch(e){}return}if(buf.length<i+n)return;
   const h=buf[0],b=buf.slice(i,i+n);buf=buf.slice(i+n);
   if(h>>4==2){if(b[1]){ws.close();return}ok=1;pi=setInterval(()=>pk(192,[]),20000);subs.forEach(sub0);on('open')}
   else if(h>>4==3){const tl=b[0]<<8|b[1],o=2+tl+(h&6?2:0);let v=null;try{v=JSON.parse(td.decode(b.subarray(o)))}catch(e){}if(v)on('msg',td.decode(b.subarray(2,2+tl)),v,h&1)}}}
