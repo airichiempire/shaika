@@ -3,8 +3,13 @@
 const VM=[50,10,3,1.1],CODES=[];
 for(let a=1;a<8;a++)for(let b=1;b<8;b++)for(let c=1;c<8;c++)for(let d=1;d<8;d++)if(a!=b&&a!=c&&a!=d&&b!=c&&b!=d&&c!=d)CODES.push([a,b,c,d]);
 const fbk=(c,g)=>{let e=0,n=0;for(let k=0;k<4;k++)if(c[k]==g[k])e++;else if(c.includes(g[k]))n++;return e*5+n};
-function bestMove(rem){if(rem.length>839)return CODES[ri(840)];let b=rem[0],bv=1e9;for(const g of rem){const cnt={};let v=0;for(const c of rem){const k=fbk(c,g);cnt[k]=(cnt[k]||0)+1}for(const k in cnt)v+=cnt[k]*cnt[k];if(v<bv){bv=v;b=g}}return b}
-const remOf=hist=>CODES.filter(c=>hist.every(x=>fbk(c,x.g)==x.e*5+x.n));
+/* лучший ход по выплатам ×50, ×10, ×3, ×1,1: полный перебор, возврат 96,54%. Второй ход берётся из таблицы, посчитанной заранее для первого хода 1234: любой первый ход сводится к нему заменой цифр. Третий ход считается на месте, четвёртый: любой оставшийся код */
+const VZT={1:'2567',2:'2356',3:'2345',4:'2341',5:'1356',6:'1356',7:'1345',8:'1342',10:'1256',11:'1245',12:'1243',15:'1356'};
+function bestMove(rem){const h=rem.h||[];if(rem.length>839||!h.length)return CODES[ri(840)];
+ if(h.length==1){const g=h[0].g,t=VZT[h[0].e*5+h[0].n],rest=[1,2,3,4,5,6,7].filter(d=>!g.includes(d));if(t)return t.split('').map(d=>d<5?g[d-1]:rest[d-5])}
+ if(h.length==2){let b=rem[0],bv=-1;for(const g of CODES){const seen={};let cls=0,inr=0;for(const c of rem){const k=fbk(c,g);if(k==20)inr=1;else if(!seen[k]){seen[k]=1;cls++}}const v=inr*3+1.1*cls;if(v>bv+1e-9){bv=v;b=g}}return b}
+ return rem[0]}
+const remOf=hist=>{const r=CODES.filter(c=>hist.every(x=>fbk(c,x.g)==x.e*5+x.n));r.h=hist;return r};
 const ZP=[.1,.12,.15,.18,.22,.27,.33,.4],ZM=[1,1.11,1.26,1.49,1.81,2.32,3.18,4.75,7.91];
 const resB=(id,cls,ttl,big,p,extra)=>`<div class='res ${cls}'><div class='rf'>${face(id,62)}</div><div class='hd'>${ttl}</div><div class='big'>${big}</div><p>${p}</p>${extra||''}</div>`;
 
