@@ -14,7 +14,7 @@ const ZP=[.1,.12,.15,.18,.22,.27,.33,.4],ZM=[1,1.11,1.26,1.49,1.81,2.32,3.18,4.7
 const resB=(id,cls,ttl,big,p,extra)=>`<div class='res ${cls}'><div class='rf'>${face(id,62)}</div><div class='hd'>${ttl}</div><div class='big'>${big}</div><p>${p}</p>${extra||''}</div>`;
 
 /* ВЫЛАЗКА: шанс пройти комнату 1/жадность, выплата ставка × мешок × 0,97 */
-const ROOMS=[['Прихожая',1.1,1.6],['Кладовка',1.05,1.4],['Гостиная',1.1,2],['Лестница',1.05,1.3],['Кабинет',1.2,2.5],['Сейф',1.5,5]];
+const ROOMS=[['Прихожая',1.1,1.6],['Кладовка',1.05,1.4],['Гостиная',1.1,2],['Лестница',1.05,1.3],['Кабинет',1.2,2.5],['Сейф',1.5,4.9]];
 let vS=10;
 SCR.vylazka=arg=>{
  const free=arg&&arg.free;let s=free?1:vS,ph=0,i=0,M=1,g=1,hist=[],R,raf=0,t0=0,res='',card='',dead=0;
@@ -41,7 +41,7 @@ SCR.vylazka=arg=>{
    if(performance.now()-t0<280){set(0);return toast('Короткое нажатие не считается. Держи мешок.')}
    if(e.clientX<b.left-30||e.clientX>b.right+30||e.clientY<b.top-30||e.clientY>b.bottom+30){set(0);return toast('Передумал. Мешок на месте.')}
    busy=1;el.style.transform='';$('#ch').textContent='Тащим…';el.classList.add('pull');
-   const ok=R.next()<1/g;if(ok){M*=g;hist.push(g);i++;liveSet('Вылазка',s*M*.97)}else{dead=1;liveSet(null)}
+   const ok=R.next()<1/g;if(free)S.free=today();if(ok){M*=g;hist.push(g);i++;liveSet('Вылазка',s*M*.97)}else{dead=1;liveSet(null)}
    later(()=>{if(!ok)return fin(0);if(i==6)return fin(1);snd('up');toast('Прошёл. Мешок '+mx(M),'win');draw()},520)};
   el.onpointercancel=()=>{if(raf){stop();set(0)}};
  }
@@ -54,7 +54,7 @@ ${sq}
 ${location.origin+location.pathname}`;draw();
  }
  A.stake=v=>{vS=s=+v;draw()};
- A.start=()=>{if(free){if(S.free==today())return toast('Бесплатная игра сегодня уже сыграна');S.free=today();save()}else if(!charge(s))return;R=newRound();ph=1;i=0;M=1;hist=[];dead=0;liveSet('Вылазка',free?0:s);draw()};
+ A.start=()=>{if(free){if(S.free==today())return toast('Бесплатная игра сегодня уже сыграна')}else if(!charge(s))return;R=newRound();ph=1;i=0;M=1;hist=[];dead=0;liveSet('Вылазка',free?0:s);draw()};
  A.out=()=>{if(ph==1&&hist.length&&!dead)fin(1)};
  A.again=()=>go('vylazka');
  A.copy=()=>copy(card);
