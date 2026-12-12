@@ -1,11 +1,11 @@
 'use strict';
 const $=(s,r)=>(r||document).querySelector(s);
 const QS=new URLSearchParams(location.search);
-const W=2404,MAXB=1e6,KEY='shaika-demo-1'+(QS.get('p')||'');
+const W=BR.cap,MAXB=1e6,KEY='shaika-demo-1'+(QS.get('p')||'')+(BR.id=='shaika'?'':'-'+BR.id);
 const r2=x=>Math.round(x*100)/100;
 const NF={};
 const f=(x,d)=>{x=r2(x)+0;if(d==null)d=Number.isInteger(x)?0:2;return(NF[d]||(NF[d]=new Intl.NumberFormat('ru-RU',{minimumFractionDigits:d,maximumFractionDigits:d}))).format(x)};
-const st=x=>f(x)+' ★',mx=m=>'×'+f(m,m>=100?0:2),pc=(p,d)=>f(p*100,d==null?1:d)+'%';
+const st=x=>f(x)+' '+BR.sign,mx=m=>'×'+f(m,m>=100?0:2),pc=(p,d)=>f(p*100,d==null?1:d)+'%';
 const p2=n=>String(n).padStart(2,'0');
 /* время для лимитов, паузы и всего, что бывает раз в сутки, сверяется с сервером сайта, а между сверками идёт по счётчику браузера, который не зависит от часов устройства: перевод часов на телефоне их не обходит */
 let TOFF=0,TB=Date.now(),PB=performance.now(),TS=0;const tnow=()=>Math.round(TB+TOFF+performance.now()-PB);
@@ -18,12 +18,20 @@ const ERRS=[];
 const oops=e=>{ERRS.push(String(e&&e.stack||e).slice(0,300));if(ERRS.length>20)ERRS.shift()};
 
 /* состояние. Всё, что лежит в хранилище, проходит через norm(): любой мусор превращается в рабочее состояние, а не в сломанный экран */
-const DEF=()=>({bal:1000,inv:[],bags:[],album:[],free:'',n:0,bet:0,won:0,id:1,name:'',mute:0,pid:'',live:null,ny:null,lg:{},lv:{},shh:0,shs:0,shd:'',jr:[],fr:[],gs:{},lim:{d:0,r:30,p:0,nd:-1,nt:0},ld:'',lb:0,ob:0,cs:'',nn:0,ns:'',to:0});
+const DEF=()=>({bal:1000,inv:[],bags:[],album:[],free:'',n:0,bet:0,won:0,id:1,name:'',mute:0,pid:'',live:null,ny:null,lg:{},lv:{},shh:0,shs:0,shd:'',jr:[],fr:[],gs:{},lim:{d:0,r:30,p:0,nd:-1,nt:0},ld:'',lb:0,ob:0,cs:'',nn:0,ns:'',to:0,kn:knorm()});
 const num=(v,d,lo,hi)=>{v=typeof v=='number'||typeof v=='string'&&v.trim()?+v:NaN;return Number.isFinite(v)?Math.min(hi,Math.max(lo,v)):d};
 const int=(v,d,lo,hi)=>Math.floor(num(v,d,lo,hi));
 const str=(v,n)=>typeof v=='string'?esc(v).slice(0,n):'';
 const H32=/^[0-9a-f]{32}$/,H64=/^[0-9a-f]{64}$/;
 const csOk=v=>typeof v=='string'&&/^[0-9a-zA-Z]{1,32}$/.test(v);
+/* состояние ядра: коллекция карточек, счётчики должка, сверка шансов, альбом, меткость, выдержка */
+const knorm=o=>{const k={cd:[],py:{},op:{},al:[],fl:1,as:1,gn:0,gh:0,ge:0,dc:0};if(!o||typeof o!='object'||Array.isArray(o))return k;
+ const ids=new Set(),A1=v=>Array.isArray(v)?v:[],O1=v=>v&&typeof v=='object'&&!Array.isArray(v)?v:{},KK=/^[a-z]{1,12}[0-2]$/;
+ A1(o.cd).slice(0,120).forEach(c=>{if(!c||typeof c!='object'||typeof c.c!='string'||!/^[a-z]{1,12}$/.test(c.c))return;const id=int(c.id,0,0,1e9),v=r2(num(c.v,0,0,1e5));if(id<1||ids.has(id)||!(v>0))return;ids.add(id);k.cd.push({id,c:c.c,r:int(c.r,0,0,4),v,h:typeof c.h=='string'&&/^[0-9a-f]{6}$/.test(c.h)?c.h:''})});
+ const py=O1(o.py);Object.keys(py).slice(0,24).forEach(x=>{if(KK.test(x))k.py[x]=int(py[x],0,0,99)});
+ const op=O1(o.op);Object.keys(op).slice(0,24).forEach(x=>{const a=A1(op[x]);if(KK.test(x)&&a.length==6)k.op[x]=a.map(v=>int(v,0,0,1e9))});
+ k.al=Array.from(new Set(A1(o.al).filter(x=>typeof x=='string'&&/^[a-z]{1,12}[0-4]$/.test(x)))).slice(0,80);
+ k.fl=int(o.fl,1,0,2);k.as=o.as===0?0:1;k.gn=int(o.gn,0,0,1e9);k.gh=Math.min(int(o.gh,0,0,1e9),k.gn);k.ge=r2(num(o.ge,0,0,1e9));k.dc=int(o.dc,0,0,1e6);return k};
 function norm(o){const s=DEF();if(!o||typeof o!='object'||Array.isArray(o))return s;
  const AR=v=>Array.isArray(v)?v:[],OB=v=>v&&typeof v=='object'&&!Array.isArray(v)?v:null;
  s.bal=r2(num(o.bal,1000,0,MAXB));s.bet=r2(num(o.bet,0,0,1e12));s.won=r2(num(o.won,0,0,1e12));s.n=int(o.n,0,0,1e9);
@@ -48,7 +56,7 @@ function norm(o){const s=DEF();if(!o||typeof o!='object'||Array.isArray(o))retur
  const gs=OB(o.gs);if(gs)Object.keys(gs).slice(0,24).forEach(k=>{const v=OB(gs[k]);if(v)s.gs[str(k,30)]={n:int(v.n,0,0,1e9),b:r2(num(v.b,0,0,1e12)),w:r2(num(v.w,0,0,1e12)),t:r2(num(v.t,0,0,1e9))}});
  const lm=OB(o.lim);if(lm)s.lim={d:int(lm.d,0,0,1e6),r:[0,15,30,60].includes(lm.r)?lm.r:30,p:num(lm.p,0,0,1e14),nd:int(lm.nd,-1,-1,1e6),nt:num(lm.nt,0,0,1e14)};
  s.ld=str(o.ld,10);s.lb=r2(num(o.lb,0,-1e12,1e12));s.ob=o.ob?1:0;
- s.cs=csOk(o.cs)?o.cs:'';s.nn=int(o.nn,0,0,1e9);s.ns=H32.test(o.ns)?o.ns:'';s.to=num(o.to,0,-3e11,3e11);
+ s.cs=csOk(o.cs)?o.cs:'';s.nn=int(o.nn,0,0,1e9);s.ns=H32.test(o.ns)?o.ns:'';s.to=num(o.to,0,-3e11,3e11);s.kn=knorm(o.kn);
  return s}
 
 /* случайность: сид раунда задаёт исход, хеш сида виден до ставки */
@@ -143,8 +151,8 @@ const c3=(k,size,q)=>`<canvas class='m3' data-m3='${k}' data-q='${q||k}' width='
 
 /* всплывашки */
 const post=()=>{if(typeof m3scan=='function')m3scan()};
-function toast(t,c){const T=$('#toasts'),e=document.createElement('div');e.className='toast '+(c||'');e.innerHTML=t;while(T.children&&T.children.length>2)T.firstChild.remove();T.append(e);setTimeout(()=>e.remove(),3000)}
-function modal(h){if(ASLEEP)return;const m=$('#modal');m.innerHTML=`<div class='shade' data-a='close'></div><div class='sheet' role='dialog' aria-modal='true'><i class='grab'></i>${h}</div>`;m.className='on';post()}
+function toast(t,c){const T=$('#toasts'),e=document.createElement('div');e.className='toast '+(c||'');e.innerHTML=TR(t);while(T.children&&T.children.length>2)T.firstChild.remove();T.append(e);setTimeout(()=>e.remove(),3000)}
+function modal(h){if(ASLEEP)return;const m=$('#modal');m.innerHTML=`<div class='shade' data-a='close'></div><div class='sheet' role='dialog' aria-modal='true'><i class='grab'></i>${TR(h)}</div>`;m.className='on';post()}
 function closeM(){if(ASLEEP)return;const m=$('#modal');m.className='';m.innerHTML=''}
 const copy=t=>{const ok=()=>toast('Скопировано. Вставь в чат.'),no=()=>{try{const a=document.createElement('textarea');a.value=t;a.style.position='fixed';a.style.opacity=0;document.body.append(a);a.select();const r=document.execCommand('copy');a.remove();if(r)ok();else toast('Не вышло скопировать')}catch(e){toast('Не вышло скопировать')}};
  try{navigator.clipboard.writeText(t).then(ok,no)}catch(e){no()}};
@@ -163,7 +171,7 @@ function rcShow(){const r=S.lim.r,now=Date.now();if(!r||now-SES.at<r*6e4)return;
 
 /* деньги */
 let BAL=S.bal,balRaf=0;
-function hud(){$('#hud').innerHTML=`<div class='logo hd' data-a='go' data-v='lobby'>Шайка</div><span class='chip'>демо</span><button class='balc' data-a='go' data-v='me' aria-label='Баланс и профиль'><b id='bal'>${f(S.bal)}</b> ★<i>+</i></button>`;BAL=S.bal}
+function hud(){$('#hud').innerHTML=`<div class='logo hd' data-a='go' data-v='lobby'>${BR.name}</div><span class='chip'>демо</span><button class='balc' data-a='go' data-v='me' aria-label='Баланс и профиль'><b id='bal'>${f(S.bal)}</b> ${BR.sign}<i>+</i></button>`;BAL=S.bal}
 function balTo(){const e=$('#bal'),a=BAL,b=S.bal,t0=performance.now();cancelAnimationFrame(balRaf);if(!e)return;
  if(Math.abs(a-b)<.005){BAL=b;e.textContent=f(b);return}
  const c=e.parentNode;c.classList.remove('up','dn');void c.offsetWidth;c.classList.add(b>a?'up':'dn');
@@ -185,31 +193,33 @@ const BOTS=['Марат','Лена','Дима','Оля','Рома','Аня','И�
 let FEED=[];
 const feedH=()=>FEED.slice(0,6).map(e=>`<div class='fd${e.n=='Ты'?' me':''}'><span>${e.n} · ${e.g}</span><b>+${f(e.x)}</b><i>${e.m?mx(e.m):''}</i></div>`).join('')||`<div class='mut'>Лента оживёт через пару секунд</div>`;
 function feed(n,g,x,m){FEED.unshift({n,g,x,m});if(FEED.length>12)FEED.length=12;const e=$('#feed');if(e)e.innerHTML=feedH()}
-function botFeed(){const g=pick([['Вылазка',[1.43,2.59,3.32,4.13,5.67]],['Взлом',[1.1,3,3,10]],['Тихий час',[1.4,2,2.8,4]],['Торг',[1.2,1.5,2,3,5]],['Улики',[1,1.5,3,6]],['Не буди Вепря',[1.25,1.56,2.44,3.9]],['Нычка',[2.88,4.8,8.64]],['Замес',[1.9]]]),m=pick(g[1]);feed(pick(BOTS),g[0],r2(pick([5,10,20,25,35])*m),m)}
+function botFeed(){const g=pick([['Вылазка',[1.43,2.59,3.32,4.13,5.67],'vylazka'],['Взлом',[1.1,3,3,10],'vzlom'],['Тихий час',[1.4,2,2.8,4],'tihiy'],['Торг',[1.2,1.5,2,3,5],'torg'],['Улики',[1,1.5,3,6],'uliki'],['Не буди Вепря',[1.25,1.56,2.44,3.9],'vepr'],['Нычка',[2.88,4.8,8.64],'nychka'],['Замес',[1.9],'zames']].filter(x=>!BR.games||BR.games.includes(x[2]))),m=pick(g[1]);feed(pick(BOTS),g[0],r2(pick([5,10,20,25,35])*m),m)}
 
 /* экраны */
 const SCR={};
 const hnow=()=>Date.now()+(RM?RM.off:0);
 const later=(fn,ms)=>{const id=setTimeout(fn,ms);TM.push(()=>clearTimeout(id));return id};
 const every=(fn,ms)=>{const id=setInterval(fn,ms);TM.push(()=>clearInterval(id))};
-const view=h=>{$('#app').innerHTML=h;post()};
+/* крючки ядра: на смену экрана и на текст экрана перед показом */
+const HK={go:[],view:[]};
+const view=h=>{HK.view.forEach(x=>{h=x(h)});$('#app').innerHTML=TR(h);post()};
 /* экран, который не смог открыться, не роняет демо: игрок возвращается в лобби, ошибка остаётся в списке на вкладке «Я» */
 function go(n,arg){if(ASLEEP)return;if(!SCR[n])n='lobby';const ex=A.exit;A={};if(ex)try{ex()}catch(e){oops(e)}if(FR&&FR.next&&!FR.bg&&!FR.done){FR.done=1;fairRec()}FR=null;const t=TM;TM=[];t.forEach(x=>x());CUR=n;closeM();
  try{SCR[n](arg)}catch(e){oops(e);if(n!='lobby'){toast('Экран не открылся. Вернули тебя в лобби.','bad');return go('lobby')}throw e}
- nav();scrollTo(0,0);const a=$('#app');a.classList.remove('in');void a.offsetWidth;a.classList.add('in');rcShow()}
+ nav();scrollTo(0,0);const a=$('#app');a.classList.remove('in');void a.offsetWidth;a.classList.add('in');rcShow();HK.go.forEach(x=>{try{x(n)}catch(e){oops(e)}})}
 const TABS=[['lobby','Игры','games'],['gang','Шайка','gang'],['inv','Вещдоки','inv'],['shop','Лавка','shop'],['me','Я','me']];
-function nav(){const t=TABS.some(x=>x[0]==CUR)?CUR:CUR=='calm'||CUR=='log'?'me':'lobby',n=S.inv.filter(i=>!i.st).length;$('#nav').innerHTML='<div>'+TABS.map(x=>`<button data-a='go' data-v='${x[0]}' class='${x[0]==t?'on':''}'${x[0]==t?` aria-current='page'`:''}>${ic(x[2])}<span>${x[1]}${x[0]=='inv'&&n?' · '+n:''}</span></button>`).join('')+'</div>'}
+function nav(){const t=TABS.some(x=>x[0]==CUR)?CUR:CUR=='calm'||CUR=='log'?'me':'lobby',n=S.inv.filter(i=>!i.st).length;$('#nav').innerHTML='<div>'+TABS.map(x=>`<button data-a='go' data-v='${x[0]}' class='${x[0]==t?'on':''}'${x[0]==t?` aria-current='page'`:''}>${ic(x[2])}<span>${TR(x[1])}${x[0]=='inv'&&n?' · '+n:''}</span></button>`).join('')+'</div>'}
 const FHOW={};
 const fairBox=(h,s,k,c,n)=>`<p class='mt mut'>Хеш сида раунда, виден до ставки:</p><p class='mono'>${h||'появится перед раундом'}</p><p class='mut'>Сид раунда, открыт после:</p><p class='mono'>${s||'откроется после раунда'}</p>${c?`<p class='mut'>Сид игрока и счётчик раунда:</p><p class='mono'>${c} : ${n}</p>`:''}${h&&s?`<div id='fchk' class='mt'><button class='btn dk' data-a='fairchk' data-v='${k}'>Проверить раунд<small>хеш и числа раунда пересчитает сам браузер</small></button></div>`:''}`;
 const GA={go:v=>go(v),close:closeM,wake(){location.reload()},
- fair(){const R=FR||{},tb=CUR=='table';modal(`<div class='hd t2'>Честная игра</div><p class='mt'>До ставки виден хеш SHA-256 от сида раунда: поменять сид дом уже не может. Исход считается из сида раунда${tb?'':', твоего сида и счётчика'}. После раунда сид открывается, и всё можно пересчитать самому.</p>${fairBox(R.hash,R.done?R.seed:'',-1,R.cs,R.n)}${tb?`<p class='mt mut'>За живым столом сид общий на раунд, его держит хозяин стола.</p>`:`<div class='card mt'><div class='row sp'><div class='grow'><b>Твой сид</b><div class='mono'>${S.cs}</div></div><button class='chip on' data-a='cseed'>сменить</button></div><div class='mut'>Хеш следующего раунда уже выбран:</div><div class='mono'>${NH||'появится перед раундом'}</div><div class='mut'>Смени свой сид сейчас, и подогнать под тебя следующий раунд нельзя: дом свой сид уже зафиксировал.</div></div>`}<p class='mt mut'>В демо роль сервера играет браузер. Прошлые раунды лежат во вкладке «Я».</p><button class='btn dk' data-a='close'>Понятно</button>`)},
+ fair(){const R=FR||{},tb=CUR=='table';modal(`<div class='hd t2'>Честная игра</div><p class='mt'>До ставки виден хеш SHA-256 от сида раунда: поменять сид дом уже не может. Исход считается из сида раунда${tb?'':', твоего сида и счётчика'}. После раунда сид открывается, и всё можно пересчитать самому.</p>${fairBox(R.hash,R.done?R.seed:'',-1,R.cs,R.n)}${tb?`<p class='mt mut'>За живым столом сид общий на раунд, его держит хозяин стола.</p>`:`<div class='card mt'><div class='row sp'><div class='grow'><b>Твой сид</b><div class='mono'>${S.cs}</div></div><button class='chip on' data-a='cseed'>сменить</button></div><div class='mut'>Хеш следующего раунда уже выбран:</div><div class='mono'>${NH||'появится перед раундом'}</div><div class='mut'>Смени свой сид сейчас, и подогнать под тебя следующий раунд нельзя: дом свой сид уже зафиксировал.</div></div>`}<p class='mt mut'>В демо роль сервера играет браузер. Прошлые раунды лежат во вкладке «Я».</p><a class='lnk' href='verify.html' target='_blank' rel='noopener'>Открытый верификатор: пересчитать раунд на отдельной странице ›</a><button class='btn dk' data-a='close'>Понятно</button>`)},
  cseed(){modal(`<div class='hd t2'>Твой сид</div><p class='mt mut'>Латинские буквы и цифры, до 32 знаков. Новый сид работает со следующего раунда.</p><input id='csi' class='inp' maxlength='32' value='${S.cs}' autocapitalize='off' autocomplete='off' spellcheck='false' aria-label='Сид игрока'><button class='btn' data-a='cseedok'>Сохранить</button><button class='btn dk' data-a='cseedrnd'>Случайный</button>`)},
  cseedok(){const v=String($('#csi').value||'').replace(/[^0-9a-zA-Z]/g,'').slice(0,32);if(!v)return toast('Нужны латинские буквы или цифры','bad');S.cs=v;save();closeM();toast('Сид игрока сменён: работает со следующего раунда')},
  cseedrnd(){S.cs=hex(crypto.getRandomValues(new Uint8Array(8)));save();closeM();toast('Сид игрока сменён: работает со следующего раунда')},
  fairchk(v){const e=+v<0?FR&&{h:FR.hash,s:FR.seed,c:FR.cs,n:FR.n,g:gameOf()}:S.fr[+v],box=$('#fchk');if(!e||!box)return;
   const nat=e.c&&crypto.subtle?crypto.subtle.importKey('raw',TE.encode(e.s),{name:'HMAC',hash:'SHA-256'},false,['sign']).then(k=>crypto.subtle.sign('HMAC',k,TE.encode(e.c+':'+e.n+':0'))).then(b=>hex(new Uint8Array(b))).catch(()=>''):Promise.resolve('');
   Promise.all([sha(e.s),nat]).then(([h,m])=>{const ok=!!h&&h==e.h&&(!e.c||!m||m==hmac(e.s,e.c+':'+e.n+':0')),nums=e.c?[0,1,2].map(k=>f(rNum(e.s,e.c,e.n,k),6)):[];
-   box.innerHTML=`<div class='res ${ok?'win':'bad'}' style='margin:0'><div class='hd'>${ok?'Совпало':'Не совпало'}</div><p class='mono'>${h||'браузер не умеет считать SHA-256 на этой странице'}</p><p>${ok?'Хеш от открытого сида равен тому, что показали до ставки. Исход не подменяли.':'Хеш от сида другой. Такого быть не должно: напиши нам.'}</p>${nums.length?`<p class='mt'>Первые числа раунда: <b>${nums.join(' · ')}</b></p><p class='mut'>Число № k: первые 8 знаков HMAC-SHA256(сид раунда, «сид игрока:счётчик:k»), делённые на 2 в 32-й степени. Счёт k идёт с нуля. ${FHOW[e.g]||''}</p>`:''}</div>`;snd(ok?'coin':'lose')})},
+   box.innerHTML=TR(`<div class='res ${ok?'win':'bad'}' style='margin:0'><div class='hd'>${ok?'Совпало':'Не совпало'}</div><p class='mono'>${h||'браузер не умеет считать SHA-256 на этой странице'}</p><p>${ok?'Хеш от открытого сида равен тому, что показали до ставки. Исход не подменяли.':'Хеш от сида другой. Такого быть не должно: напиши нам.'}</p>${nums.length?`<p class='mt'>Первые числа раунда: <b>${nums.join(' · ')}</b></p><p class='mut'>Число № k: первые 8 знаков HMAC-SHA256(сид раунда, «сид игрока:счётчик:k»), делённые на 2 в 32-й степени. Счёт k идёт с нуля. ${FHOW[e.g]||''}</p>`:''}<a class='lnk' href='verify.html#${e.s}.${e.c||''}.${e.n||0}.${e.h}' target='_blank' rel='noopener'>Пересчитать на отдельной странице ›</a></div>`);snd(ok?'coin':'lose')})},
  name(){modal(`<div class='hd t2'>Как тебя звать за столом</div><input id='nmi' class='inp' maxlength='14' value='${esc(myName())}' aria-label='Имя за столом'><button class='btn' data-a='nameok'>Сохранить</button>`)},
  nameok(){const v=esc($('#nmi').value||'').trim().slice(0,14);if(v){S.name=v;save();if(typeof tName=='function')tName()}closeM();if(A.rd2)A.rd2()}};
 document.addEventListener('click',e=>{const el=e.target.closest('[data-a]');if(!el||el.disabled)return;if(ASLEEP&&el.dataset.a!='wake')return;const fn=A[el.dataset.a]||GA[el.dataset.a];if(fn){snd('tap');fn(el.dataset.v,el,e)}});
